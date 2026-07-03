@@ -9,7 +9,7 @@ async function run() {
   fs.writeFileSync('css/style.min.css', cssOut.styles);
   console.log('CSS:', css.length, '->', cssOut.styles.length, 'bytes');
 
-  const jsFiles = ['theme.js', 'i18n.js', 'script.js', 'cart.js'];
+  const jsFiles = ['theme.js', 'i18n.js', 'script.js'];
   for (const file of jsFiles) {
     const code = fs.readFileSync(path.join('js', file), 'utf8');
     const result = await minify(code, { compress: true, mangle: true });
