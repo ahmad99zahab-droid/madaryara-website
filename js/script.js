@@ -872,3 +872,98 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   }
 })();
 
+
+// ── FLOATING LAB MEASUREMENT VALUES (hero background) ─────────────────────
+(function () {
+  const canvas = document.getElementById('heroDataFloat');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const VALUES = [
+    'pH 7.24', 'pH 6.98', 'pH 8.01', 'pH 7.12',
+    'EC 14.2 µS', 'EC 8.7 µS', 'EC 21.5 µS',
+    'TDS 320 ppm', 'TDS 185 ppm', 'TDS 440 ppm',
+    'T 23.5 °C', 'T 19.2 °C', 'T 37.0 °C',
+    'DO 8.2 mg/L', 'DO 6.5 mg/L',
+    'ORP 245 mV', 'NTU 0.45',
+    'Brix 12.4 %', 'Brix 8.7 %',
+    'nD 1.3401',  '±0.01 pH',
+    'ISO 9001', 'CE ✓',
+  ];
+
+  let W = 0, H = 0;
+  const particles = [];
+
+  function resize() {
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function spawn() {
+    // Avoid the very center (hero text area) and extreme edges
+    // Spread across full width but favour sides and upper portion
+    const zones = [
+      { xMin: 0.02, xMax: 0.22 },   // left strip
+      { xMin: 0.78, xMax: 0.98 },   // right strip
+      { xMin: 0.22, xMax: 0.42 },   // centre-left
+      { xMin: 0.58, xMax: 0.78 },   // centre-right
+    ];
+    const zone = zones[Math.floor(Math.random() * zones.length)];
+    return {
+      text:    VALUES[Math.floor(Math.random() * VALUES.length)],
+      x:       (zone.xMin + Math.random() * (zone.xMax - zone.xMin)) * W,
+      y:       H + 30,
+      vy:      0.35 + Math.random() * 0.5,
+      alpha:   0,
+      maxAlpha:0.18 + Math.random() * 0.14,
+      size:    11 + Math.random() * 5,
+      life:    0,
+      maxLife: 220 + Math.random() * 180,
+    };
+  }
+
+  // Initial population
+  for (let i = 0; i < 14; i++) {
+    const p = spawn();
+    p.y = Math.random() * H;
+    p.life = Math.random() * p.maxLife * 0.5;
+    particles.push(p);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim() || '#22d3ee';
+
+    // Spawn new particles
+    if (particles.length < 18 && Math.random() < 0.025) particles.push(spawn());
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.y    -= p.vy;
+      p.life += 1;
+
+      // Fade in / fade out
+      const prog = p.life / p.maxLife;
+      if (prog < 0.15)      p.alpha = (prog / 0.15) * p.maxAlpha;
+      else if (prog > 0.75) p.alpha = ((1 - prog) / 0.25) * p.maxAlpha;
+      else                   p.alpha = p.maxAlpha;
+
+      if (p.life >= p.maxLife || p.y < -30) { particles.splice(i, 1); continue; }
+
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.font = `600 ${p.size}px "SF Mono", "Fira Mono", monospace`;
+      ctx.fillStyle = accent;
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 6;
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+})();
