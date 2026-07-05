@@ -3737,3 +3737,131 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   background-color: rgba(var(--success-rgb), 0.06) !important;
   box-shadow: 0 0 0 3px rgba(var(--success-rgb), 0.15) !important;
 }
+
+/* ══════════════════════════════════════════
+   HERO: PROFESSIONAL LAB ANIMATION LAYER
+   ══════════════════════════════════════════ */
+.hero-lab-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Microscope field-of-view circles */
+.lab-scope {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(99,102,241,0.2);
+  animation: scope-pulse 6s ease-in-out infinite;
+}
+.lab-scope-1 { width: 320px; height: 320px; top: -60px; right: 8%; animation-delay: 0s; }
+.lab-scope-2 { width: 200px; height: 200px; bottom: 10%; left: 3%; animation-delay: 2s; }
+.lab-scope-inner {
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(34,211,238,0.15);
+  animation: scope-rotate 20s linear infinite;
+}
+.lab-scope-reticle {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.lab-scope-reticle::before,
+.lab-scope-reticle::after {
+  content: '';
+  position: absolute;
+  background: rgba(34,211,238,0.12);
+}
+.lab-scope-reticle::before { left: 50%; top: 0; width: 1px; height: 100%; }
+.lab-scope-reticle::after  { top: 50%; left: 0; height: 1px; width: 100%; }
+
+@keyframes scope-pulse {
+  0%,100% { opacity: 0.4; transform: scale(1); }
+  50%      { opacity: 0.75; transform: scale(1.04); }
+}
+@keyframes scope-rotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Horizontal data scan lines */
+.lab-scan {
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34,211,238,0.35) 30%, rgba(99,102,241,0.4) 60%, transparent);
+  animation: scan-move 8s linear infinite;
+}
+.lab-scan-1 { animation-delay: 0s;   }
+.lab-scan-2 { animation-delay: 2.7s; opacity: 0.6; }
+.lab-scan-3 { animation-delay: 5.4s; opacity: 0.4; }
+@keyframes scan-move {
+  0%   { top: -2px; opacity: 0; }
+  5%   { opacity: 1; }
+  95%  { opacity: 0.5; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* Molecule SVGs */
+.lab-molecule {
+  position: absolute;
+  width: 180px; height: 180px;
+  top: 15%; right: 5%;
+  animation: mol-float 12s ease-in-out infinite;
+  opacity: 0;
+}
+.lab-molecule-2 {
+  width: 130px; height: 130px;
+  top: auto; bottom: 15%; right: 15%;
+  animation-delay: 4s;
+}
+@keyframes mol-float {
+  0%,100% { opacity: 0; transform: translateY(0) rotate(0deg); }
+  15%      { opacity: 0.35; }
+  50%      { opacity: 0.25; transform: translateY(-14px) rotate(15deg); }
+  85%      { opacity: 0.35; }
+}
+.mol-node { fill: rgba(99,102,241,0.5); }
+.mol-bond { stroke: rgba(34,211,238,0.3); stroke-width: 1; }
+
+/* Grid overlay in hero */
+.lab-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: grid-fade 6s ease-in-out infinite;
+}
+@keyframes grid-fade {
+  0%,100% { opacity: 0.4; }
+  50%      { opacity: 0.9; }
+}
+
+/* Animated measurement / progress bars */
+.lab-measure {
+  position: absolute;
+  bottom: 25%; left: 8%;
+  width: 140px; height: 4px;
+  background: rgba(99,102,241,0.15);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.lab-measure-2 { bottom: 30%; left: 8%; width: 90px; animation-delay: 1s; }
+.lab-measure-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px;
+  animation: measure-run 3.5s ease-in-out infinite;
+}
+.lab-measure-fill-2 { animation: measure-run 4.5s ease-in-out infinite reverse; }
+@keyframes measure-run {
+  0%   { width: 5%; }
+  60%  { width: 100%; }
+  100% { width: 5%; }
+}

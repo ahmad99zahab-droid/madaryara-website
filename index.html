@@ -42,7 +42,7 @@
     "name": "Madar Yara Co.",
     "description": "Professioneller Handel und Export von Laborgeräten und Messtechnik.",
     "email": "sales@madaryara.com",
-    "telephone": "+963998686907",
+    "telephone": "+963955183873",
     "logo": "https://www.madaryara.com/images/favicon.png",
     "address": {
       "@type": "PostalAddress",
@@ -148,7 +148,7 @@
     "logo": "https://www.madaryara.com/images/favicon.png",
     "description": "Professional export and trading of certified laboratory and measurement equipment worldwide.",
     "email": "sales@madaryara.com",
-    "telephone": "+963998686907",
+    "telephone": "+963955183873",
     "address": {
       "@type": "PostalAddress",
       "addressCountry": "SY",
@@ -159,7 +159,7 @@
     ],
     "contactPoint": {
       "@type": "ContactPoint",
-      "telephone": "+963998686907",
+      "telephone": "+963955183873",
       "contactType": "sales",
       "availableLanguage": ["English", "German", "Arabic"]
     }
@@ -196,8 +196,7 @@
       <li><a href="#kontakt" data-i18n="nav.kontakt">Kontakt</a></li>
       <li class="nav-divider" aria-hidden="true"></li>
       <li><a href="zahlung-versand.html" data-i18n="nav.lieferungZahlung">Lieferung &amp; Zahlung</a></li>
-      <li><a href="zertifikate.html" data-i18n="footer.zertifikate">Zertifikate</a></li>
-      <li><a href="agb.html" data-i18n="footer.agb">AGB</a></li>
+            <li><a href="agb.html" data-i18n="footer.agb">AGB</a></li>
       <li><a href="impressum.html">Impressum</a></li>
       <li><a href="datenschutz.html">Datenschutz</a></li>
       <li><a href="#kontakt" class="nav-btn" data-i18n="nav.cta">Nachricht senden</a></li>
@@ -220,6 +219,51 @@
       <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
     <div class="hero-glow" aria-hidden="true"></div>
+
+    <!-- Professional lab animation layer -->
+    <div class="hero-lab-scene" aria-hidden="true">
+      <!-- Microscope field circles -->
+      <div class="lab-scope lab-scope-1"><div class="lab-scope-inner"><div class="lab-scope-reticle"></div></div></div>
+      <div class="lab-scope lab-scope-2"><div class="lab-scope-inner"><div class="lab-scope-reticle"></div></div></div>
+      <!-- Data scan lines -->
+      <div class="lab-scan lab-scan-1"></div>
+      <div class="lab-scan lab-scan-2"></div>
+      <div class="lab-scan lab-scan-3"></div>
+      <!-- Molecule nodes -->
+      <svg class="lab-molecule" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="mol-node" cx="100" cy="60"  r="6"/>
+        <circle class="mol-node" cx="60"  cy="130" r="6"/>
+        <circle class="mol-node" cx="140" cy="130" r="6"/>
+        <circle class="mol-node" cx="100" cy="100" r="5"/>
+        <circle class="mol-node" cx="50"  cy="70"  r="4"/>
+        <circle class="mol-node" cx="155" cy="70"  r="4"/>
+        <line class="mol-bond" x1="100" y1="60"  x2="60"  y2="130"/>
+        <line class="mol-bond" x1="100" y1="60"  x2="140" y2="130"/>
+        <line class="mol-bond" x1="60"  y1="130" x2="140" y2="130"/>
+        <line class="mol-bond" x1="100" y1="60"  x2="100" y2="100"/>
+        <line class="mol-bond" x1="50"  y1="70"  x2="100" y2="60"/>
+        <line class="mol-bond" x1="155" y1="70"  x2="100" y2="60"/>
+      </svg>
+      <svg class="lab-molecule lab-molecule-2" viewBox="0 0 160 160" aria-hidden="true">
+        <circle class="mol-node" cx="80" cy="40"  r="5"/>
+        <circle class="mol-node" cx="40" cy="110" r="5"/>
+        <circle class="mol-node" cx="120" cy="110" r="5"/>
+        <circle class="mol-node" cx="80" cy="85"  r="4"/>
+        <line class="mol-bond" x1="80" y1="40" x2="40" y2="110"/>
+        <line class="mol-bond" x1="80" y1="40" x2="120" y2="110"/>
+        <line class="mol-bond" x1="40" y1="110" x2="120" y2="110"/>
+        <line class="mol-bond" x1="80" y1="40" x2="80" y2="85"/>
+      </svg>
+      <!-- Grid overlay -->
+      <div class="lab-grid"></div>
+      <!-- Measurement bar -->
+      <div class="lab-measure">
+        <div class="lab-measure-fill"></div>
+      </div>
+      <div class="lab-measure lab-measure-2">
+        <div class="lab-measure-fill lab-measure-fill-2"></div>
+      </div>
+    </div>
 
     <div class="hero-float hero-float-left" aria-hidden="true">
       <div class="hero-float-card">
@@ -2283,15 +2327,17 @@
         <div class="contact-item">
           <div class="contact-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
           <div class="contact-text">
-            <strong data-i18n="kontakt.phoneLabel">Telefon</strong>
-            <span>+963 998686907</span>
+            <strong data-i18n="kontakt.phoneLabel">Phone</strong>
+            <span>+963 955 183 873</span>
+            <span style="font-size:0.82em;opacity:0.8">+963 11 33 12 379 &nbsp;·&nbsp; Fax: +963 11 33 12 316</span>
+            <span style="font-size:0.82em;opacity:0.8">WhatsApp: +963 998 686 907</span>
           </div>
         </div>
         <div class="contact-item">
           <div class="contact-icon"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
           <div class="contact-text">
             <strong data-i18n="kontakt.locationLabel">Standort</strong>
-            <span data-i18n="kontakt.locationVal">Syria – Damascus</span>
+            <span data-i18n="kontakt.locationVal">Syria – Damascus, Talbiany</span>
           </div>
         </div>
         <div class="contact-item">
@@ -2538,8 +2584,7 @@
       <a href="#referenzen" data-i18n="nav.referenzen">Referenzen</a>
       <a href="#faq" data-i18n="nav.faq">FAQ</a>
       <a href="#kontakt" data-i18n="nav.kontakt">Kontakt</a>
-      <a href="zertifikate.html" data-i18n="footer.zertifikate">Zertifikate</a>
-      <a href="zahlung-versand.html" data-i18n="footer.zahlungVersand">Zahlung &amp; Versand</a>
+            <a href="zahlung-versand.html" data-i18n="footer.zahlungVersand">Zahlung &amp; Versand</a>
       <a href="agb.html" data-i18n="footer.agb">AGB</a>
       <a href="impressum.html" data-i18n="footer.imprint">Impressum</a>
       <a href="datenschutz.html" data-i18n="footer.privacy">Datenschutz</a>
@@ -2548,7 +2593,7 @@
   </footer>
 
   <!-- WHATSAPP -->
-  <a class="whatsapp-btn" href="https://wa.me/96388443962" target="_blank" rel="noopener" aria-label="Chat per WhatsApp" data-i18n-aria="footer.whatsappAria">
+  <a class="whatsapp-btn" href="https://wa.me/963998686907" target="_blank" rel="noopener" aria-label="Chat per WhatsApp" data-i18n-aria="footer.whatsappAria">
     <svg viewBox="0 0 32 32" width="26" height="26" fill="currentColor">
       <path d="M16 .5C7.4.5.5 7.4.5 16c0 2.9.8 5.6 2.2 8L.6 31.4l7.6-2c2.3 1.3 4.9 2 7.8 2 8.6 0 15.5-6.9 15.5-15.5S24.6.5 16 .5zm0 28.2c-2.6 0-5-.7-7.1-2l-.5-.3-4.5 1.2 1.2-4.4-.3-.5c-1.4-2.2-2.1-4.7-2.1-7.4C2.7 8.6 8.6 2.7 16 2.7S29.3 8.6 29.3 16 23.4 28.7 16 28.7zm7.9-9.8c-.4-.2-2.5-1.2-2.9-1.4-.4-.1-.7-.2-1 .2-.3.4-1.1 1.4-1.3 1.6-.2.3-.5.3-.9.1-2.4-1.2-4-2.1-5.6-4.8-.4-.7.4-.7 1.1-2.3.1-.3.1-.5 0-.7-.2-.2-.8-1.9-1.1-2.6-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.5-.3.4-1.2 1.2-1.2 2.9s1.3 3.4 1.5 3.6c.2.3 2.6 4 6.3 5.4 3.1 1.2 3.7 1 4.4.9.7-.1 2.1-.9 2.4-1.7.3-.8.3-1.5.2-1.7-.1-.1-.3-.2-.5-.4z"/>
     </svg>

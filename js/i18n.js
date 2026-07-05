@@ -230,7 +230,7 @@ const translations = {
       note: "Placeholder page – please replace all bracketed items with your company's actual details. The mandatory information follows § 5 TMG (for providers based in Germany) or the applicable legal requirements at your company's location.",
       s1: { h: "Information according to § 5 TMG", p: "Madar Yara Co.<br />\n      [Legal form, e.g. sole proprietorship / LLC]<br />\n      [Street and house number]<br />\n      [Postal code and city]<br />\n      [Country]" },
       s2: { h: "Represented by", p: "[Name of the authorized representative(s)]" },
-      s3: { h: "Contact", p: "Phone: +963 998686907<br />\n      Email: sales@madaryara.com" },
+      s3: { h: "Contact", p: "Phone: +963 955 183 873<br />\n      Email: sales@madaryara.com" },
       s4: { h: "Register Entry", p: "Registered in the [commercial register / trade register]<br />\n      Register court: [register court]<br />\n      Register number: [register number]" },
       s5: { h: "VAT ID", p: "VAT identification number according to § 27a of the German VAT Act:<br />\n      [VAT ID, if applicable]" },
       s6: { h: "Responsible for content according to § 18 (2) MStV", p: "[Name]<br />\n      [Address as above, if different]" },
@@ -255,7 +255,7 @@ const translations = {
     datenschutz: {
       title: "Privacy Policy",
       note: "Placeholder page – please replace all bracketed items with your company's actual details and cross-check with a legally reviewed privacy policy (e.g. via a generator or a lawyer) before going live.",
-      s1: { h: "1. Data Controller", p: "Madar Yara Co.<br />\n      [Street and house number]<br />\n      [Postal code and city]<br />\n      Email: sales@madaryara.com<br />\n      Phone: +963 998686907" },
+      s1: { h: "1. Data Controller", p: "Madar Yara Co.<br />\n      [Street and house number]<br />\n      [Postal code and city]<br />\n      Email: sales@madaryara.com<br />\n      Phone: +963 955 183 873" },
       s2: { h: "2. Collection and Storage of Personal Data", p: "If you contact us via the contact form or by email, the data you provide (name, email address, message content, and any other voluntary information) will be stored and used exclusively to process your inquiry and for any follow-up questions." },
       s3: { h: "3. Legal Basis for Processing", p: "The processing of data submitted upon contact is based on Art. 6 (1) (b) GDPR (initiation of a contract) or Art. 6 (1) (f) GDPR (legitimate interest in processing inquiries)." },
       s4: { h: "4. Disclosure of Data", p: "Your data will not be transmitted to third parties unless this is required for contract fulfillment (e.g. shipping providers, customs processing) or legally mandated." },
@@ -595,7 +595,7 @@ const translations = {
       emailLabel: 'Email',
       phoneLabel: 'Phone',
       locationLabel: 'Location',
-      locationVal: 'Syria – Damascus',
+      locationVal: 'Syria – Damascus, Talbiany',
       deliveryLabel: 'Export Delivery Times',
       deliveryVal: '2–5 business days (Europe), 5–10 business days (worldwide)'
     },
@@ -890,7 +890,7 @@ const translations = {
       note: "صفحة مؤقتة – يرجى استبدال كل ما بين الأقواس المربعة بالبيانات الفعلية لشركتك. تخضع البيانات الإلزامية للفقرة § 5 TMG (لمقدمي الخدمة في ألمانيا) أو للمتطلبات القانونية المعمول بها في مقر الشركة.",
       s1: { h: "بيانات وفقًا للفقرة § 5 TMG", p: "Madar Yara Co.<br />\n      [الشكل القانوني، مثل مؤسسة فردية / شركة ذات مسؤولية محدودة]<br />\n      [الشارع ورقم المبنى]<br />\n      [الرمز البريدي والمدينة]<br />\n      [الدولة]" },
       s2: { h: "ممثَّلة بواسطة", p: "[اسم الشخص (الأشخاص) المخوَّل بالتمثيل]" },
-      s3: { h: "التواصل", p: "الهاتف: +963 998686907<br />\n      البريد الإلكتروني: sales@madaryara.com" },
+      s3: { h: "التواصل", p: "الهاتف: +963 955 183 873<br />\n      البريد الإلكتروني: sales@madaryara.com" },
       s4: { h: "السجل التجاري", p: "مسجَّلة في [السجل التجاري / سجل الحرف]<br />\n      محكمة السجل: [محكمة السجل]<br />\n      رقم السجل: [رقم السجل]" },
       s5: { h: "الرقم الضريبي", p: "رقم تحديد الهوية الضريبية وفقًا للفقرة § 27a من قانون ضريبة المبيعات الألماني:<br />\n      [الرقم الضريبي، إن وجد]" },
       s6: { h: "المسؤول عن المحتوى وفقًا للفقرة § 18 (2) MStV", p: "[الاسم]<br />\n      [العنوان كما أعلاه، إذا كان مختلفًا]" },
@@ -915,7 +915,7 @@ const translations = {
     datenschutz: {
       title: "سياسة الخصوصية",
       note: "صفحة مؤقتة – يرجى استبدال كل ما بين الأقواس المربعة بالبيانات الفعلية لشركتك ومراجعتها مع سياسة خصوصية مدققة قانونيًا (مثلاً عبر مولّد أو محامٍ) قبل نشر الصفحة.",
-      s1: { h: "1. الجهة المسؤولة", p: "Madar Yara Co.<br />\n      [الشارع ورقم المبنى]<br />\n      [الرمز البريدي والمدينة]<br />\n      البريد الإلكتروني: sales@madaryara.com<br />\n      الهاتف: +963 998686907" },
+      s1: { h: "1. الجهة المسؤولة", p: "Madar Yara Co.<br />\n      [الشارع ورقم المبنى]<br />\n      [الرمز البريدي والمدينة]<br />\n      البريد الإلكتروني: sales@madaryara.com<br />\n      الهاتف: +963 955 183 873" },
       s2: { h: "2. جمع وتخزين البيانات الشخصية", p: "إذا تواصلت معنا عبر نموذج الاتصال أو البريد الإلكتروني، فسيتم تخزين واستخدام البيانات التي تقدمها (الاسم، البريد الإلكتروني، محتوى الرسالة، وأي بيانات طوعية أخرى) فقط لمعالجة طلبك وأي أسئلة متابعة." },
       s3: { h: "3. الأساس القانوني للمعالجة", p: "تتم معالجة البيانات المُقدَّمة عند التواصل بناءً على المادة 6 (1) (ب) من اللائحة العامة لحماية البيانات (تمهيد لعقد) أو المادة 6 (1) (و) (مصلحة مشروعة في معالجة الطلبات)." },
       s4: { h: "4. تمرير البيانات", p: "لا يتم تمرير بياناتك إلى أطراف ثالثة إلا إذا كان ذلك ضروريًا لتنفيذ العقد (مثل مزودي الشحن، التخليص الجمركي) أو مطلوبًا قانونيًا." },
@@ -1255,7 +1255,7 @@ const translations = {
       emailLabel: 'البريد الإلكتروني',
       phoneLabel: 'الهاتف',
       locationLabel: 'الموقع',
-      locationVal: 'سوريا – دمشق',
+      locationVal: 'سوريا – دمشق، طلبياني',
       deliveryLabel: 'مواعيد التسليم للتصدير',
       deliveryVal: '2-5 أيام عمل (أوروبا)، 5-10 أيام عمل (عالميًا)'
     },
