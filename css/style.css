@@ -3865,3 +3865,61 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   60%  { width: 100%; }
   100% { width: 5%; }
 }
+
+/* ══════════════════════════════════
+   HERO: GLOWING BLOBS + WAVE CANVAS
+   ══════════════════════════════════ */
+
+/* Morphing glow blobs */
+.hero-blobs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  animation: blob-morph 18s ease-in-out infinite;
+}
+.blob-1 {
+  width: 500px; height: 500px;
+  top: -120px; left: -80px;
+  background: radial-gradient(ellipse, rgba(99,102,241,0.22), rgba(99,102,241,0.05) 70%);
+  animation-duration: 20s;
+}
+.blob-2 {
+  width: 380px; height: 380px;
+  top: 40%; right: -60px;
+  background: radial-gradient(ellipse, rgba(34,211,238,0.18), rgba(34,211,238,0.03) 70%);
+  animation-duration: 15s;
+  animation-delay: -6s;
+}
+.blob-3 {
+  width: 280px; height: 280px;
+  bottom: -60px; left: 35%;
+  background: radial-gradient(ellipse, rgba(99,102,241,0.16), transparent 70%);
+  animation-duration: 22s;
+  animation-delay: -11s;
+}
+
+@keyframes blob-morph {
+  0%   { transform: translate(0,   0)   scale(1)    rotate(0deg);   border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%; }
+  20%  { transform: translate(20px,-30px) scale(1.08) rotate(5deg);  border-radius: 40% 60% 45% 55% / 60% 40% 55% 45%; }
+  40%  { transform: translate(-15px,20px) scale(0.94) rotate(-8deg); border-radius: 55% 45% 60% 40% / 45% 55% 50% 50%; }
+  60%  { transform: translate(30px, 10px) scale(1.06) rotate(12deg); border-radius: 45% 55% 40% 60% / 55% 45% 60% 40%; }
+  80%  { transform: translate(-10px,-20px) scale(1.02) rotate(-4deg); border-radius: 50% 50% 45% 55% / 40% 60% 45% 55%; }
+  100% { transform: translate(0,   0)   scale(1)    rotate(0deg);   border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%; }
+}
+
+/* Oscilloscope wave canvas */
+#heroWave {
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 100%; height: 220px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.55;
+}

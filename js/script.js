@@ -871,3 +871,61 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     clearBtn.addEventListener('click', clearAutoFilled);
   }
 })();
+
+// ── OSCILLOSCOPE WAVE (hero background) ────────────────────────────────────
+(function () {
+  const canvas = document.getElementById('heroWave');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, phase = 0;
+
+  function resize() {
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function getAccentColor() {
+    const style = getComputedStyle(document.documentElement);
+    return style.getPropertyValue('--accent').trim() || '#6366f1';
+  }
+  function getAccent2Color() {
+    const style = getComputedStyle(document.documentElement);
+    return style.getPropertyValue('--accent2').trim() || '#22d3ee';
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    phase += 0.018;
+
+    // Draw 3 layered waves with different frequencies and opacities
+    const waves = [
+      { amp: H * 0.18, freq: 2,   speed: 1.0, alpha: 0.55, color: getAccent2Color(), lineW: 2.2 },
+      { amp: H * 0.10, freq: 3.5, speed: 1.6, alpha: 0.3,  color: getAccentColor(),  lineW: 1.4 },
+      { amp: H * 0.06, freq: 6,   speed: 2.4, alpha: 0.2,  color: getAccent2Color(), lineW: 0.8 },
+    ];
+
+    for (const wave of waves) {
+      ctx.beginPath();
+      ctx.strokeStyle = wave.color;
+      ctx.globalAlpha = wave.alpha;
+      ctx.lineWidth   = wave.lineW;
+      ctx.shadowColor = wave.color;
+      ctx.shadowBlur  = 8;
+
+      for (let x = 0; x <= W; x += 2) {
+        const t = (x / W) * Math.PI * 2 * wave.freq + phase * wave.speed;
+        const y = H * 0.55 + Math.sin(t) * wave.amp + Math.sin(t * 0.5 + phase) * wave.amp * 0.35;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur  = 0;
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+})();
