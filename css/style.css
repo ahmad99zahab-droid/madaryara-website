@@ -3914,12 +3914,86 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   100% { transform: translate(0,   0)   scale(1)    rotate(0deg);   border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%; }
 }
 
-/* Oscilloscope wave canvas */
-#heroWave {
+
+
+/* ══════════════════════════════════════════════════
+   HERO: LAB WORKERS SCENE (SVG silhouettes)
+   ══════════════════════════════════════════════════ */
+.hero-lab-workers {
   position: absolute;
-  bottom: 0; left: 0;
-  width: 100%; height: 220px;
+  inset: 0;
+  width: 100%; height: 100%;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.55;
+  opacity: 0.75;
+}
+
+/* Scientist 1 – breathing/leaning animation */
+.lab-scene-1 { animation: scene1-breathe 5s ease-in-out infinite; transform-origin: 180px 480px; }
+@keyframes scene1-breathe {
+  0%,100% { transform: translate(180px,480px) rotate(0deg); }
+  50%      { transform: translate(180px,476px) rotate(-1deg); }
+}
+
+/* Scientist 2 – slight sway holding meter */
+.lab-scene-2 { animation: scene2-sway 6s ease-in-out infinite; transform-origin: 750px 480px; }
+@keyframes scene2-sway {
+  0%,100% { transform: translate(750px,480px) translateX(0); }
+  30%     { transform: translate(750px,480px) translateX(4px); }
+  70%     { transform: translate(750px,480px) translateX(-3px); }
+}
+
+/* Microscope slide scanning */
+.scope-slide { animation: slide-scan 4s ease-in-out infinite; }
+@keyframes slide-scan {
+  0%,100% { transform: translateX(0); }
+  50%     { transform: translateX(-6px); }
+}
+
+/* Microscope light glow pulse */
+.scope-light-beam { animation: scope-glow 2.5s ease-in-out infinite; }
+@keyframes scope-glow {
+  0%,100% { opacity: 0.5; r: 10; }
+  50%     { opacity: 1;   r: 14; }
+}
+
+/* pH meter reading flicker/update */
+.ph-val   { animation: ph-cycle 6s steps(1, end) infinite; }
+.ph-val-1 { animation-delay: 0s; }
+.ph-val-2 { animation-delay: 2s; }
+.ph-val-3 { animation-delay: 4s; }
+@keyframes ph-cycle {
+  0%,33%  { opacity: 1; }
+  34%,100%{ opacity: 0; }
+}
+
+/* Beaker bubbles rising */
+.bubble-b1 { animation: bubble-rise 3.2s ease-in infinite; animation-delay: 0s; }
+.bubble-b2 { animation: bubble-rise 2.8s ease-in infinite; animation-delay: 1.1s; }
+.bubble-b3 { animation: bubble-rise 3.8s ease-in infinite; animation-delay: 0.6s; }
+@keyframes bubble-rise {
+  0%   { opacity: 0.7; transform: translateY(0)   scale(1); }
+  80%  { opacity: 0.4; transform: translateY(-22px) scale(1.2); }
+  100% { opacity: 0;   transform: translateY(-28px) scale(0.8); }
+}
+
+/* Meter glow pulse */
+.meter-glow { animation: meter-pulse 1.8s ease-in-out infinite; }
+@keyframes meter-pulse {
+  0%,100% { opacity: 0.5; }
+  50%     { opacity: 1; }
+}
+
+/* Centrifuge spinning */
+.centrifuge-spinner { animation: cfuge-spin 1.2s linear infinite; transform-origin: 930px 450px; }
+@keyframes cfuge-spin {
+  from { transform: translate(930px,450px) rotateX(80deg) rotate(0deg) translate(-930px,-450px); }
+  to   { transform: translate(930px,450px) rotateX(80deg) rotate(360deg) translate(-930px,-450px); }
+}
+
+/* Overall scene fade in */
+.hero-lab-workers { animation: lab-workers-in 1.8s ease-out both; }
+@keyframes lab-workers-in {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 0.75; transform: translateY(0); }
 }
