@@ -181,22 +181,32 @@ document.querySelectorAll('.faq-question').forEach(btn => {
   });
 });
 
-// Scroll reveal – replays in both scroll directions, staggered per group.
-// Capped at 6 so large galleries (20+ items) don't leave late cards
-// invisible for seconds after they scroll into view.
+// Scroll reveal - plays once per element, staggered per group.
+// The stagger is there to give the first screen of a group a sense of order.
+// Past the first few it only delays a card that is already being scrolled
+// towards, so the cap is kept low: every card beyond it waits the same short
+// moment rather than up to two thirds of a second.
 const revealGroups = new Map();
 document.querySelectorAll('[data-reveal]').forEach(el => {
   const parent = el.parentElement;
   const index = revealGroups.get(parent) || 0;
-  el.style.setProperty('--reveal-index', Math.min(index, 6));
+  el.style.setProperty('--reveal-index', Math.min(index, 3));
   revealGroups.set(parent, index + 1);
 });
 
-const revealObserver = new IntersectionObserver(entries => {
+// Reveal once and then stop watching. Toggling on isIntersecting used to hide
+// everything again as it left the viewport, so scrolling back up replayed the
+// whole animation and a long grid looked empty for over a second at a time.
+// The bottom margin starts a card while it is still below the fold, so it has
+// finished fading in by the time it is scrolled into view and a visitor can
+// always see that more devices follow.
+const revealObserver = new IntersectionObserver((entries, observer) => {
   entries.forEach(entry => {
-    entry.target.classList.toggle('visible', entry.isIntersecting);
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add('visible');
+    observer.unobserve(entry.target);
   });
-}, { threshold: 0.12 });
+}, { threshold: 0.12, rootMargin: '0px 0px 600px 0px' });
 
 document.querySelectorAll('[data-reveal]').forEach(el => revealObserver.observe(el));
 
@@ -392,26 +402,35 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   const prevBtn = wrap.querySelector('.scroll-nav-btn--left');
   if (!row || !nextBtn) return;
 
+  // In a right-to-left row the browser reports scrollLeft as 0 at the start
+  // (the right edge) and counts down into negative numbers from there, so the
+  // raw value cannot be compared against scrollWidth the way it can in LTR.
+  // Working with the distance travelled keeps both directions on one scale.
+  const isRTL = () => getComputedStyle(row).direction === 'rtl';
+  const travelled = () => Math.abs(row.scrollLeft);
+  const maxTravel = () => row.scrollWidth - row.clientWidth;
+
   function updateVisibility() {
-    const atStart = row.scrollLeft <= 4;
-    const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4;
+    const atStart = travelled() <= 4;
+    const atEnd = travelled() >= maxTravel() - 4;
     nextBtn.classList.toggle('is-hidden', atEnd);
     if (prevBtn) prevBtn.classList.toggle('is-hidden', atStart);
   }
 
-  nextBtn.addEventListener('click', () => {
-    const step = row.clientWidth * 0.8;
+  // "Next" means further along the row, which is leftwards when the page is
+  // in Arabic; a positive step would push against the edge and move nothing.
+  function page(forward) {
+    const step = row.clientWidth * 0.8 * (forward ? 1 : -1) * (isRTL() ? -1 : 1);
     row.scrollBy({ left: step, behavior: 'smooth' });
-  });
-
-  if (prevBtn) {
-    prevBtn.addEventListener('click', () => {
-      const step = row.clientWidth * 0.8;
-      row.scrollBy({ left: -step, behavior: 'smooth' });
-    });
   }
 
+  nextBtn.addEventListener('click', () => page(true));
+  if (prevBtn) prevBtn.addEventListener('click', () => page(false));
+
   row.addEventListener('scroll', updateVisibility, { passive: true });
+  // switching language flips the direction and resets the row
+  new MutationObserver(updateVisibility)
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
   updateVisibility();
 });
 
