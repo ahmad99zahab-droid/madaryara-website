@@ -23,6 +23,9 @@ const translations = {
       searchPlaceholder: "Search device, e.g. \"pH\", \"microscope\", \"Thermomac\" …",
       searchAria: "Search catalog",
       clearAria: "Clear search",
+      statusNone: "No devices found for “{q}”.",
+      statusOne: "{n} device found for “{q}”.",
+      statusMany: "{n} devices found for “{q}”.",
             cat: { consumables: { title: "Consumables &amp; Chemicals", count: "2 Categories" }, microscopes: "Microscopes", water: "pH, Conductivity & Water Analysis", refractometers: "Refractometers", ovens: "Drying Ovens, Furnaces & Water Baths", stirrers: "Stirrers & Heating Mantles", spectrometers: "Spectrometers, Thermometers & Accessories" }
     },
     markenstreifen: {
@@ -404,7 +407,7 @@ const translations = {
       available: 'Available'
     },
     product: { datasheet: '📄 Download Datasheet', moreDetails: 'More Details', lessDetails: 'Less Details' },
-    shared: { onRequest: 'On request', protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --"},
+    shared: { onRequest: 'On request', protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --", showMore: "Show more devices", searchModel: "Search model number …", searchModelAria: "Search devices of this brand", clearSearchAria: "Clear search"},
     cart: {
       fabAria: 'Open cart',
       title: 'Cart',
@@ -767,6 +770,9 @@ const translations = {
       searchPlaceholder: "ابحث عن جهاز، مثل \"pH\"، \"ميكروسكوب\"، \"Thermomac\" …",
       searchAria: "البحث في الكتالوج",
       clearAria: "مسح البحث",
+      statusNone: "لا توجد أجهزة مطابقة لـ «{q}».",
+      statusOne: "جهاز واحد مطابق لـ «{q}».",
+      statusMany: "عدد الأجهزة المطابقة لـ «{q}»: {n}.",
             cat: { consumables: { title: "المستلزمات والمواد الكيميائية", count: "فئتان" }, microscopes: "الميكروسكوبات", water: "pH، الموصلية وتحليل المياه", refractometers: "مقاييس الانكسار", ovens: "أفران التجفيف والأفران وحمامات الماء", stirrers: "الخلاطات وأغلفة التسخين", spectrometers: "أجهزة القياس الطيفي والترمومترات والملحقات" }
     },
     markenstreifen: {
@@ -1148,7 +1154,7 @@ const translations = {
       available: 'متوفر'
     },
     product: { datasheet: '📄 تنزيل ورقة البيانات', moreDetails: 'مزيد من التفاصيل', lessDetails: 'تفاصيل أقل' },
-    shared: { onRequest: 'عند الطلب', protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --"},
+    shared: { onRequest: 'عند الطلب', protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --", showMore: "عرض المزيد من الأجهزة", searchModel: "ابحث برقم الموديل …", searchModelAria: "البحث في أجهزة هذه الماركة", clearSearchAria: "مسح البحث"},
     cart: {
       fabAria: 'فتح سلة التسوق',
       title: 'سلة التسوق',

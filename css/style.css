@@ -1257,6 +1257,8 @@ section { padding: 90px 48px; max-width: 1200px; margin: 0 auto; }
 .brand-page-grid .mini-item-card {
   height: 100%;
   justify-content: flex-start;
+  padding: 14px 12px 16px;
+  gap: 10px;
 }
 
 .brand-page-grid .mini-item-card .btn-contact-card {
@@ -2441,10 +2443,68 @@ html[dir="rtl"] .form-group select {
   font-size: 0.95rem;
 }
 
+/* Larger cards with more air between them. A brand page is 1100px wide, so
+   210px columns and a 24px gap settle on four per row instead of five, which
+   reads as a catalogue rather than a wall. The generic .category-items-grid
+   is left alone - the home page uses it too. */
 .brand-page-grid {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 24px;
   margin-bottom: 48px;
+}
+
+/* Cards past the current batch, and cards filtered out by the search. Two
+   separate classes so the two mechanisms cannot undo each other. */
+.mini-item-card.is-beyond-batch,
+.mini-item-card.is-filtered-out { display: none; }
+
+.brand-page-search {
+  max-width: 420px;
+  margin: 0 0 26px;
+}
+
+.brand-page-search .catalog-search { margin-top: 0; max-width: none; }
+
+.brand-page-more {
+  display: flex;
+  justify-content: center;
+  margin: -24px 0 48px;
+}
+
+/* .btn-small carries flex:1 for use inside card footers, which would stretch
+   this one across the whole page. It is also deliberately quieter than the
+   solid "Send Message" button below it: handing over more devices is a
+   secondary action and should not compete with the main one.
+   Two classes deep on purpose: .btn-small sits further down the sheet, so a
+   single class here would lose the tie and be overridden. */
+.brand-page-more .brand-more-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  background: transparent;
+  color: var(--accent);
+  border: 1.5px solid rgba(var(--accent-rgb), 0.55);
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.brand-page-more .brand-more-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.brand-more-count {
+  font-size: 0.82em;
+  opacity: 0.75;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .brand-page-cta {

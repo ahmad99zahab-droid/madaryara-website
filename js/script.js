@@ -181,6 +181,94 @@ document.querySelectorAll('.faq-question').forEach(btn => {
   });
 });
 
+// ── BRAND PAGE: BATCHES AND SEARCH ──
+// A brand page can list close to a hundred devices in one flat grid, which
+// reads as a wall. Long pages show a first batch and hand the rest over on a
+// button, and carry a search box for finding a model number directly.
+//
+// This runs before the scroll reveal below so cards past the first batch are
+// already hidden when the observer starts watching them: a hidden card never
+// intersects, so it keeps its animation for when it is actually shown.
+//
+// The hiding is done here rather than in the HTML on purpose. The markup still
+// carries every device, so search engines see the full list and a visitor
+// without JavaScript gets the whole grid instead of twenty devices and a
+// button that does nothing.
+(function () {
+  const grid = document.querySelector('.brand-page-grid');
+  if (!grid) return;
+
+  const cards = [...grid.querySelectorAll('.mini-item-card')];
+  const moreWrap = document.querySelector('.brand-page-more');
+  const moreBtn = moreWrap && moreWrap.querySelector('.brand-more-btn');
+  const moreCount = moreBtn && moreBtn.querySelector('.brand-more-count');
+  const searchWrap = document.querySelector('.brand-page-search');
+  const input = searchWrap && searchWrap.querySelector('.brand-search-input');
+  const clearBtn = searchWrap && searchWrap.querySelector('.brand-search-clear');
+  const status = searchWrap && searchWrap.querySelector('.brand-search-status');
+
+  const BATCH = 20;
+  let shown = moreBtn ? BATCH : cards.length;
+
+  function applyBatch() {
+    // while a search is running every match is shown, however far down the
+    // list it sits, so a model number is always findable
+    const searching = !!(input && input.value.trim());
+    cards.forEach((card, i) => {
+      card.classList.toggle('is-beyond-batch', !searching && i >= shown);
+    });
+    if (!moreWrap) return;
+    const left = cards.length - shown;
+    moreWrap.hidden = searching || left <= 0;
+    if (moreCount) moreCount.textContent = left > 0 ? `(${left})` : '';
+  }
+
+  if (moreBtn) {
+    moreBtn.addEventListener('click', () => {
+      shown = Math.min(shown + BATCH, cards.length);
+      applyBatch();
+    });
+  }
+
+  function runSearch() {
+    const raw = input.value.trim();
+    const query = raw.toLowerCase();
+    clearBtn.hidden = raw.length === 0;
+
+    let hits = 0;
+    cards.forEach(card => {
+      const match = !query || card.textContent.toLowerCase().includes(query);
+      card.classList.toggle('is-filtered-out', !match);
+      if (match) hits++;
+    });
+
+    applyBatch();
+
+    if (!query) { status.hidden = true; return; }
+    status.hidden = false;
+    const t = (window.i18n && window.i18n.t) || (() => undefined);
+    const tpl = hits === 0 ? t('katalog.statusNone')
+      : hits === 1 ? t('katalog.statusOne')
+      : t('katalog.statusMany');
+    status.textContent = (tpl || '{n} / {q}').replace('{n}', hits).replace('{q}', raw);
+  }
+
+  if (input) {
+    input.addEventListener('input', runSearch);
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      runSearch();
+      input.focus();
+    });
+    // keep the status line in step when the language is switched
+    document.addEventListener('i18n:change', () => {
+      if (status && !status.hidden) runSearch();
+    });
+  }
+
+  applyBatch();
+})();
+
 // Scroll reveal - plays once per element, staggered per group.
 // A short group counts up and then holds, so an intro reads top to bottom. A
 // long group (a device grid, the brand strip) repeats the count instead, which
