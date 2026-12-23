@@ -1464,6 +1464,21 @@ section { padding: 90px 48px; max-width: 1200px; margin: 0 auto; }
   box-shadow: 0 2px 8px rgba(0,0,0,0.18);
 }
 
+/* Newer brand logos are square files (1500x1500) with the artwork centred in
+   generous whitespace, while the older ones are cropped tight to the wordmark.
+   At the shared 30-38px height the square ones would shrink to a thumbnail, so
+   give them more room and let object-fit keep the proportions. */
+.brand-logo-square {
+  height: 64px !important;
+  width: 64px;
+  object-fit: contain;
+}
+
+.brand-tile .brand-logo-card .brand-logo-square {
+  height: 58px !important;
+  width: 58px;
+}
+
 /* Brands we carry but have no logo artwork for: the name is set as a wordmark
    inside the white .brand-logo-card. Without an explicit dark colour it would
    inherit the light body text and be invisible white-on-white. */
