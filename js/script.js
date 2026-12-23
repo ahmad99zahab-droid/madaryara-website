@@ -182,33 +182,45 @@ document.querySelectorAll('.faq-question').forEach(btn => {
 });
 
 // Scroll reveal - plays once per element, staggered per group.
-// The stagger is there to give the first screen of a group a sense of order.
-// Past the first few it only delays a card that is already being scrolled
-// towards, so the cap is kept low: every card beyond it waits the same short
-// moment rather than up to two thirds of a second.
-const revealGroups = new Map();
-document.querySelectorAll('[data-reveal]').forEach(el => {
+// A short group counts up and then holds, so an intro reads top to bottom. A
+// long group (a device grid, the brand strip) repeats the count instead, which
+// ripples across each row rather than delaying the far end of the grid by half
+// a second more than its start.
+const revealElements = [...document.querySelectorAll('[data-reveal]')];
+const revealOrder = new Map();
+const groupSize = new Map();
+revealElements.forEach(el => {
   const parent = el.parentElement;
-  const index = revealGroups.get(parent) || 0;
-  el.style.setProperty('--reveal-index', Math.min(index, 3));
-  revealGroups.set(parent, index + 1);
+  const index = groupSize.get(parent) || 0;
+  revealOrder.set(el, index);
+  groupSize.set(parent, index + 1);
+});
+revealElements.forEach(el => {
+  const index = revealOrder.get(el);
+  const long = (groupSize.get(el.parentElement) || 1) > 6;
+  el.style.setProperty('--reveal-index', long ? index % 5 : Math.min(index, 3));
 });
 
 // Reveal once and then stop watching. Toggling on isIntersecting used to hide
 // everything again as it left the viewport, so scrolling back up replayed the
 // whole animation and a long grid looked empty for over a second at a time.
-// The bottom margin starts a card while it is still below the fold, so it has
-// finished fading in by the time it is scrolled into view and a visitor can
-// always see that more devices follow.
-const revealObserver = new IntersectionObserver((entries, observer) => {
-  entries.forEach(entry => {
-    if (!entry.isIntersecting) return;
-    entry.target.classList.add('visible');
-    observer.unobserve(entry.target);
-  });
-}, { threshold: 0.12, rootMargin: '0px 0px 600px 0px' });
+// The small bottom margin starts a card just before it is scrolled to, so the
+// animation is actually seen without a card ever sitting blank in view.
+if ('IntersectionObserver' in window) {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.05, rootMargin: '0px 0px 80px 0px' });
 
-document.querySelectorAll('[data-reveal]').forEach(el => revealObserver.observe(el));
+  revealElements.forEach(el => revealObserver.observe(el));
+} else {
+  // Without the observer nothing would ever get the class, leaving the page
+  // blank, so show everything straight away.
+  revealElements.forEach(el => el.classList.add('visible'));
+}
 
 // Back to top button
 const backToTop = document.querySelector('.back-to-top');

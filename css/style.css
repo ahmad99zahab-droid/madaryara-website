@@ -2654,6 +2654,63 @@ body.cookie-consent-active .whatsapp-btn { bottom: 100px; }
   transition-delay: calc(var(--reveal-index, 0) * 100ms);
 }
 
+/* Product cards settle in more gently than the rest: the card rises while the
+   photo grows into its frame out of a light blur, so a grid of devices reads as
+   developing instead of snapping into place. The photo starts smaller than its
+   frame, never larger, so the blur cannot smear past the card edge. */
+.mini-item-card[data-reveal] {
+  transform: translateY(22px) scale(0.98);
+}
+
+.mini-item-card[data-reveal] img {
+  opacity: 0;
+  transform: scale(0.9);
+  filter: blur(6px);
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+}
+
+/* Cards run faster than the generic reveal and on a shorter stagger. A whole
+   row of a grid starts at once, so a long delay would leave several cards
+   sitting blank in view - the very thing that makes a visitor think the list
+   has ended. Half a second from start to settled is enough to be seen without
+   ever reading as an empty grid. */
+.mini-item-card[data-reveal].visible {
+  transform: translateY(0) scale(1);
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--reveal-index, 0) * 45ms);
+}
+
+.mini-item-card[data-reveal].visible img {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+  transition-delay: calc(var(--reveal-index, 0) * 45ms);
+}
+
+/* The reveal end state is more specific than the hover lift further down the
+   sheet, so the lift has to be restated here or hovering a card does nothing. */
+.mini-item-card[data-reveal].visible:hover {
+  transform: translateY(-5px) scale(1);
+}
+
+/* No movement for visitors who ask for none: everything starts in its final
+   state rather than animating. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  [data-reveal].visible,
+  .mini-item-card[data-reveal],
+  .mini-item-card[data-reveal] img,
+  .mini-item-card[data-reveal].visible,
+  .mini-item-card[data-reveal].visible img,
+  .mini-item-card[data-reveal].visible:hover {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+    transition-delay: 0s;
+  }
+}
+
 /* ── RTL (ARABIC) ── */
 html[dir="rtl"] .badge,
 html[dir="rtl"] .section-tag,
