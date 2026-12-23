@@ -1180,6 +1180,39 @@ section { padding: 90px 48px; max-width: 1200px; margin: 0 auto; }
   font-size: 0.82rem;
 }
 
+/* Brand name and the kind of devices it supplies, so a visitor can tell what a
+   brand sells without opening its page. Sits between the logo and the button. */
+.brand-tile-name {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text-strong);
+}
+
+.brand-tile-cat {
+  display: block;
+  margin: 3px 0 10px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: center;
+  color: rgba(var(--text-soft-rgb), 0.85);
+  text-wrap: balance;
+}
+
+/* A category that wraps to two lines would otherwise push its button lower
+   than the buttons beside it. The strip aligns to flex-start, so each tile
+   opts into stretching and the button is pinned to the bottom of the row. */
+.brand-strip .brand-tile {
+  align-self: stretch;
+}
+
+.brand-strip .brand-tile .btn-small {
+  margin-top: auto;
+}
+
 /* ── CATEGORY CARDS (Borox / Kimyalab – browsable sub-catalogs) ── */
 .category-card .catalog-wrap {
   margin-top: 18px;
