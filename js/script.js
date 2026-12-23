@@ -281,6 +281,10 @@ const FORMSPREE_URL = `https://formspree.io/f/${FORMSPREE_ID}`;
 const FALLBACK_EMAIL = 'sales@madaryara.com';
 const contactForm = document.querySelector('.contact-form');
 
+if (FORMSPREE_ID === 'YOUR_FORM_ID') {
+  console.warn('⚠️ Formspree nicht konfiguriert! Kontaktformular funktioniert nur mit mailto-Fallback. Bitte FORMSPREE_ID in script.js Zeile 279 setzen: https://formspree.io');
+}
+
 if (contactForm) {
   const submitBtn = contactForm.querySelector('.form-submit');
   const successMsg = contactForm.querySelector('.form-success');

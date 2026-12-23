@@ -43,7 +43,8 @@ const translations = {
     brandpage: {
       backLink: "← Back to Homepage",
       home: "Home",
-      subtitle: { atago: "High-precision refractometers · 22 devices", axis: "Precision and analytical balances, moisture analyzers · 7 devices", azinstrument: "Portable measuring and testing devices · 5 devices", beyanlab: "Lab consumables, protective equipment & scales · 20 devices", biobase: "Sterilization and autoclaves · 1 device", borox: "Lab glassware & consumables · 10 devices", kimyalab: "Laboratory chemicals · 25 devices", milwaukee: "pH, conductivity and oxygen meters · 25 devices", optika: "Microscopes for laboratory, education and industry · 21 devices", radwag: "Analytical and precision balances · 3 devices", thermomac: "Drying ovens, stirrers, water baths & incubators · 17 devices" }
+      subtitle: {
+      newbrand: "Laboratory equipment · on request", atago: "High-precision refractometers · 22 devices", axis: "Precision and analytical balances, moisture analyzers · 7 devices", azinstrument: "Portable measuring and testing devices · 5 devices", beyanlab: "Lab consumables, protective equipment & scales · 20 devices", biobase: "Sterilization and autoclaves · 1 device", borox: "Lab glassware & consumables · 10 devices", kimyalab: "Laboratory chemicals · 25 devices", milwaukee: "pH, conductivity and oxygen meters · 25 devices", optika: "Microscopes for laboratory, education and industry · 21 devices", radwag: "Analytical and precision balances · 3 devices", thermomac: "Drying ovens, stirrers, water baths & incubators · 17 devices" }
     },
     devicedesc: {
       atago: {
@@ -320,7 +321,7 @@ const translations = {
       available: 'Available'
     },
     product: { datasheet: '📄 Download Datasheet', moreDetails: 'More Details', lessDetails: 'Less Details' },
-    shared: { protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --"},
+    shared: { onRequest: 'On request', protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --"},
     cart: {
       fabAria: 'Open cart',
       title: 'Cart',
@@ -703,7 +704,8 @@ const translations = {
     brandpage: {
       backLink: "العودة إلى الصفحة الرئيسية ←",
       home: "الرئيسية",
-      subtitle: { atago: "مقاييس انكسار عالية الدقة · 22 جهازًا", axis: "موازين دقيقة وتحليلية، أجهزة تحديد الرطوبة · 7 أجهزة", azinstrument: "أجهزة قياس وفحص محمولة · 5 أجهزة", beyanlab: "مستلزمات مختبرية، معدات حماية وموازين · 20 جهازًا", biobase: "التعقيم والأوتوكلاف · جهاز واحد", borox: "زجاجيات المختبر والمستلزمات · 10 أجهزة", kimyalab: "كيماويات مختبرية · 25 جهازًا", milwaukee: "أجهزة قياس pH والموصلية والأكسجين · 25 جهازًا", optika: "ميكروسكوبات للمختبرات والتعليم والصناعة · 21 جهازًا", radwag: "موازين تحليلية ودقيقة · 3 أجهزة", thermomac: "أفران تجفيف، خلاطات، حمامات مائية وحاضنات · 17 جهازًا" }
+      subtitle: {
+      newbrand: "أجهزة ومستلزمات مخبرية · عند الطلب", atago: "مقاييس انكسار عالية الدقة · 22 جهازًا", axis: "موازين دقيقة وتحليلية، أجهزة تحديد الرطوبة · 7 أجهزة", azinstrument: "أجهزة قياس وفحص محمولة · 5 أجهزة", beyanlab: "مستلزمات مختبرية، معدات حماية وموازين · 20 جهازًا", biobase: "التعقيم والأوتوكلاف · جهاز واحد", borox: "زجاجيات المختبر والمستلزمات · 10 أجهزة", kimyalab: "كيماويات مختبرية · 25 جهازًا", milwaukee: "أجهزة قياس pH والموصلية والأكسجين · 25 جهازًا", optika: "ميكروسكوبات للمختبرات والتعليم والصناعة · 21 جهازًا", radwag: "موازين تحليلية ودقيقة · 3 أجهزة", thermomac: "أفران تجفيف، خلاطات، حمامات مائية وحاضنات · 17 جهازًا" }
     },
     devicedesc: {
       atago: {
@@ -980,7 +982,7 @@ const translations = {
       available: 'متوفر'
     },
     product: { datasheet: '📄 تنزيل ورقة البيانات', moreDetails: 'مزيد من التفاصيل', lessDetails: 'تفاصيل أقل' },
-    shared: { protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --"},
+    shared: { onRequest: 'عند الطلب', protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --"},
     cart: {
       fabAria: 'فتح سلة التسوق',
       title: 'سلة التسوق',
