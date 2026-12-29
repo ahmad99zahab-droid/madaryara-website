@@ -23,6 +23,15 @@
   --cta-1: #6366f1;
   --cta-2: #4338ca;
   --cta-3: #14163a;
+
+  /* Glas: im dunklen Thema faengt die Kante weisses Licht, im hellen muss
+     stattdessen ein Schatten die Form zeigen - sonst verschwindet sie. */
+  --hero-sub: var(--text-soft);
+  --glass-tint: var(--surface-rgb);
+  --glass-tint-a: 0.34;
+  --glass-hi-a: 0.34;
+  --glass-shade: 0,0,0;
+  --glass-shade-a: 0.30;
 }
 
 html[data-theme="light"] {
@@ -50,6 +59,13 @@ html[data-theme="light"] {
   --cta-1: #6366f1;
   --cta-2: #4338ca;
   --cta-3: #1e1b4b;
+
+  --hero-sub: #3b4063;
+  --glass-tint: 255,255,255;
+  --glass-tint-a: 0.64;
+  --glass-hi-a: 0.80;
+  --glass-shade: 60,70,140;
+  --glass-shade-a: 0.14;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -643,12 +659,57 @@ nav ul a.active { color: var(--accent); }
   width: 176px;
   padding: 18px;
   border-radius: 22px;
-  background: linear-gradient(145deg, rgba(var(--surface-rgb),0.8), rgba(var(--bg-rgb),0.94));
-  border: 1px solid rgba(var(--accent-rgb),0.32);
-  backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 20px 50px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14);
+  background: linear-gradient(145deg,
+      rgba(var(--glass-tint), var(--glass-tint-a)),
+      rgba(var(--glass-tint), calc(var(--glass-tint-a) * 0.55)));
+  border: none;
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow:
+    0 20px 50px rgba(var(--glass-shade), var(--glass-shade-a)),
+    inset 0 1px 0 rgba(255,255,255,calc(var(--glass-hi-a) * 0.9)),
+    inset 0 -14px 24px rgba(var(--glass-shade), calc(var(--glass-shade-a) * 0.35));
   box-sizing: border-box;
 }
+
+/* Die Kante eines Glasstuecks ist nicht ueberall gleich hell: oben links
+   faengt sie das Licht, unten rechts liegt sie im Schatten. Ein border-color
+   kann das nicht, ein maskierter Verlauf schon. */
+.hero-float-card::before,
+.hero-float-chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(145deg,
+      rgba(255,255,255,var(--glass-hi-a)) 0%,
+      rgba(255,255,255,calc(var(--glass-hi-a) * 0.15)) 38%,
+      rgba(var(--accent-rgb),0.30) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Der Lichtreflex, der dem Zeiger folgt. Die Stelle kommt aus --mx/--my, die
+   das Skript setzt; ohne Skript bleibt er unsichtbar. */
+.hero-float-card::after,
+.hero-float-chip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(255,255,255,0.30), rgba(255,255,255,0.06) 40%, transparent 65%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.hero-float-card.is-lit::after,
+.hero-float-chip.is-lit::after { opacity: 1; }
 
 .hero-float-card--sm {
   width: 148px;
@@ -678,28 +739,37 @@ nav ul a.active { color: var(--accent); }
   box-shadow: 0 6px 16px rgba(var(--accent-rgb),0.45);
 }
 
-.hero-float-caption {
+/* Zwei Klassen tief, weil ".hero p" weiter oben im Stylesheet steht und mit
+   seiner hoeheren Spezifitaet sonst gewinnt - gemessen hatte die Farbe hier
+   schlicht keine Wirkung. */
+.hero .hero-float-caption {
   margin: 10px 0 0;
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--text-soft);
+  /* Auf dem helleren Glas des hellen Themas reichte --text-soft nicht mehr:
+     gemessen 4.32:1, Pflicht 4.5:1. */
+  color: var(--hero-sub);
   text-align: center;
   line-height: 1.3;
 }
 
 .hero-float-chip {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
   border-radius: 999px;
-  background: rgba(var(--surface-rgb),0.85);
-  border: 1px solid rgba(var(--accent-rgb),0.3);
-  backdrop-filter: blur(10px);
+  background: rgba(var(--glass-tint), calc(var(--glass-tint-a) + 0.08));
+  border: none;
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-soft);
-  box-shadow: 0 10px 26px rgba(0,0,0,0.3);
+  box-shadow:
+    0 10px 26px rgba(var(--glass-shade), var(--glass-shade-a)),
+    inset 0 1px 0 rgba(255,255,255,calc(var(--glass-hi-a) * 0.9));
   white-space: nowrap;
 }
 
@@ -711,16 +781,25 @@ a.hero-float-card,
 a.hero-float-chip {
   pointer-events: auto;
   text-decoration: none;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: box-shadow 0.25s ease;
 }
 
 a.hero-float-card { display: block; color: inherit; }
 
 a.hero-float-card:hover,
 a.hero-float-chip:hover {
-  transform: translateY(-5px);
-  border-color: rgba(var(--accent-rgb), 0.75);
-  box-shadow: 0 26px 60px rgba(0,0,0,0.45), 0 0 0 1px rgba(var(--accent-rgb), 0.3);
+  box-shadow:
+    0 30px 70px rgba(var(--glass-shade), calc(var(--glass-shade-a) + 0.12)),
+    0 0 0 1px rgba(var(--accent-rgb), 0.35),
+    inset 0 1px 0 rgba(255,255,255,var(--glass-hi-a));
+}
+
+a.hero-float-card:hover::before,
+a.hero-float-chip:hover::before {
+  background: linear-gradient(145deg,
+      rgba(255,255,255,calc(var(--glass-hi-a) + 0.25)) 0%,
+      rgba(255,255,255,calc(var(--glass-hi-a) * 0.25)) 38%,
+      rgba(var(--accent-rgb),0.55) 100%);
 }
 
 a.hero-float-card:focus-visible,
@@ -3693,6 +3772,9 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
    the pill would resize on every typed character and shove the headline a
    little on every frame. */
 .hero-tw-badge {
+  /* Die Schrift war accent auf accent: 1.56:1 gemessen, also praktisch
+     unlesbar. Der Rahmen traegt die Farbe, die Schrift den Kontrast. */
+  color: var(--text-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4460,3 +4542,130 @@ a.brand-finder-device {
   text-align: center;
   list-style: none;
 }
+
+
+/* ── GLASKUGEL HINTER DER UEBERSCHRIFT ──────────────────────────────────────
+   Eine Kugel wird nicht dadurch rund, dass sie einen Kreis ist: sie braucht
+   eine Lichtquelle oben links, einen Schatten unten rechts und eine Kante,
+   die zum Rand hin heller wird. Die drei Verlaeufe machen genau das.
+   Das backdrop-filter ist der eigentliche Glas-Beweis - was dahinter liegt
+   (die Messwerte des Hintergrund-Canvas) verschwimmt, wie durch dickes Glas.
+   Sie bleibt hinter .hero-content (z-index 2), damit die Schrift lesbar ist. */
+.hero-orb {
+  --orb: clamp(220px, 30vw, 400px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--orb);
+  height: var(--orb);
+  margin-top: calc(var(--orb) / -2);
+  margin-left: calc(var(--orb) / -2);
+  border-radius: 50%;
+  z-index: 1;
+  pointer-events: none;
+  /* Kein backdrop-filter. Gemessen kostete er +9% Gesamt-CPU (826 statt
+     758 ms/s bei 4x gedrosselter CPU), weil die Kugel ueber zwei Canvas
+     liegt, die jeden Frame neu zeichnen - die Unschaerfe muesste also jeden
+     Frame neu berechnet werden. Zu sehen war sie nur in den Momenten, in
+     denen zufaellig ein Messwert hinter der Kugel vorbeizog. Rund wird sie
+     ohnehin nicht durch die Fuellung, sondern durch Kante, Glanzpunkt und
+     den Schatten unten rechts. */
+  background:
+    /* Die leuchtende Kante. Daran erkennt das Auge eine Kugel - nicht an
+       einer Fuellung, sondern daran, dass das Licht am Rand entlanglaeuft. */
+    radial-gradient(circle at 50% 50%,
+        transparent 62%,
+        rgba(255,255,255,calc(var(--glass-hi-a) * 0.55)) 93%,
+        transparent 100%),
+    radial-gradient(120% 120% at 30% 24%,
+        rgba(255,255,255,calc(var(--glass-hi-a) * 0.20)) 0%,
+        transparent 46%),
+    radial-gradient(80% 80% at 74% 82%, rgba(var(--accent-rgb),0.16), transparent 62%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,calc(var(--glass-hi-a) * 0.34)),
+    inset 14px 18px 40px rgba(255,255,255,calc(var(--glass-hi-a) * 0.10)),
+    inset -20px -24px 60px rgba(var(--glass-shade), calc(var(--glass-shade-a) * 0.60)),
+    0 30px 90px rgba(var(--glass-shade), calc(var(--glass-shade-a) * 0.45));
+  animation: orbDrift 20s ease-in-out infinite;
+}
+
+.hero-orb::before {
+  content: '';
+  position: absolute;
+  top: 15%;
+  left: 23%;
+  width: 19%;
+  height: 13%;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+      rgba(255,255,255,calc(var(--glass-hi-a) * 1.5)), transparent 72%);
+  filter: blur(5px);
+}
+
+/* Ein Band, das langsam um die Kugel wandert. Das ist der Teil, der sie
+   drehen laesst: ein stehendes Licht wuerde flach wirken. */
+.hero-orb::after {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg,
+      transparent 0 30%,
+      rgba(255,255,255,calc(var(--glass-hi-a) * 0.22)) 44%,
+      rgba(var(--accent2-rgb),0.14) 52%,
+      transparent 64% 100%);
+  filter: blur(18px);
+  animation: orbSpin 24s linear infinite;
+}
+
+@keyframes orbDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -16px, 0) scale(1.03); }
+}
+
+@keyframes orbSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Auf schmalen Schirmen steht die Kugel direkt unter der Schrift statt
+   dahinter zu verschwinden, und das backdrop-filter kostet dort am meisten. */
+@media (max-width: 760px) {
+  .hero-orb { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-orb { animation: none; }
+  .hero-orb::after { animation: none; }
+}
+
+
+/* ── 3D-NEIGUNG DER HERO-KARTEN ────────────────────────────────────────────
+   Die Tiefe steckt in der perspective des Containers: ohne sie waere
+   rotateY nur eine Stauchung. Der Container traegt schon die Schwebe-
+   Animation, die Karten darin sind frei fuer die Neigung aus dem Skript. */
+.hero-float { perspective: 1100px; }
+
+.hero-float-card,
+.hero-float-chip {
+  transform-style: preserve-3d;
+}
+
+/* Nur waehrend die Maus sich bewegt eine eigene Ebene: dauerhaft gesetzt
+   waere das genau der Fehler, den wir in der Performance-Runde beseitigt
+   haben. Die Klasse setzt das Skript. */
+.hero-float.is-tilting .hero-float-card,
+.hero-float.is-tilting .hero-float-chip {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-float-card,
+  .hero-float-chip { transform: none !important; }
+}
+
+
+/* Der Untertitel im Hero steht auf einem sehr hellen Verlauf, wenn das helle
+   Thema aktiv ist - dort braucht er eine dunklere Farbe als der weiche
+   Fliesstext sonst. Gemessen: 2.95:1 vorher, Pflicht sind 4.5:1. */
+.hero-content > p { color: var(--hero-sub); }

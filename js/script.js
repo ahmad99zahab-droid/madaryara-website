@@ -1243,6 +1243,99 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   });
 })();
 
+// ── 3D-NEIGUNG DER HERO-KARTEN ──
+// Die sechs Karten um die Ueberschrift liegen in einer Ebene mit perspective.
+// Der Zeiger kippt sie leicht gegeneinander - kein Effekt pro Karte, sondern
+// eine gemeinsame Szene, deshalb richtet sich die Neigung nach dem Zeiger im
+// ganzen Hero, nicht nach der einzelnen Karte. Die Karte unter dem Zeiger
+// bekommt zusaetzlich einen Lichtreflex, der ihr folgt.
+//
+// Geschrieben wird nur transform und zwei CSS-Variablen, beides im selben
+// Frame: der Browser muss dafuer nichts neu berechnen ausser dem Compositing.
+(function () {
+  const hero = document.querySelector('.hero');
+  if (!hero) return;
+
+  const layers = Array.from(document.querySelectorAll('.hero-float'));
+  const cards = Array.from(document.querySelectorAll('.hero-float-card, .hero-float-chip'));
+  if (!cards.length) return;
+
+  // Unter 1300px sind die Karten ausgeblendet, und ohne echten Zeiger (Touch)
+  // gaebe es nichts zu folgen.
+  const canTilt = window.matchMedia('(min-width: 1301px) and (hover: hover) and (pointer: fine)');
+  const stillPlease = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const MAX_Y = 9;     // Grad nach links/rechts
+  const MAX_X = 6;     // Grad nach oben/unten
+  const LIFT = 10;     // px, die die Karte unter dem Zeiger naeher kommt
+
+  let pending = false;
+  let px = 0.5, py = 0.5;      // Zeiger im Hero, 0..1
+  let lit = null;               // Karte unter dem Zeiger
+  let active = false;
+
+  function paint() {
+    pending = false;
+    const ry = (px - 0.5) * 2 * MAX_Y;
+    const rx = (0.5 - py) * 2 * MAX_X;
+    for (const card of cards) {
+      const near = card === lit;
+      card.style.transform =
+        'perspective(1100px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)' +
+        (near ? ' translateZ(' + LIFT + 'px) scale(1.03)' : '');
+    }
+  }
+
+  function onMove(e) {
+    const box = hero.getBoundingClientRect();
+    px = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    py = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height));
+
+    const over = e.target.closest ? e.target.closest('.hero-float-card, .hero-float-chip') : null;
+    if (over !== lit) {
+      if (lit) lit.classList.remove('is-lit');
+      lit = over;
+      if (lit) lit.classList.add('is-lit');
+    }
+    if (lit) {
+      const c = lit.getBoundingClientRect();
+      lit.style.setProperty('--mx', (((e.clientX - c.left) / c.width) * 100).toFixed(1) + '%');
+      lit.style.setProperty('--my', (((e.clientY - c.top) / c.height) * 100).toFixed(1) + '%');
+    }
+    if (!pending) { pending = true; requestAnimationFrame(paint); }
+  }
+
+  function reset() {
+    px = 0.5; py = 0.5;
+    if (lit) { lit.classList.remove('is-lit'); lit = null; }
+    for (const card of cards) card.style.transform = '';
+    layers.forEach(l => l.classList.remove('is-tilting'));
+  }
+
+  function enable() {
+    if (active) return;
+    active = true;
+    hero.addEventListener('pointermove', onMove);
+    hero.addEventListener('pointerenter', () => layers.forEach(l => l.classList.add('is-tilting')));
+    hero.addEventListener('pointerleave', reset);
+  }
+
+  function disable() {
+    if (!active) return;
+    active = false;
+    hero.removeEventListener('pointermove', onMove);
+    reset();
+  }
+
+  function decide() {
+    (canTilt.matches && !stillPlease.matches) ? enable() : disable();
+  }
+
+  decide();
+  canTilt.addEventListener('change', decide);
+  stillPlease.addEventListener('change', decide);
+})();
+
 // ── CANVAS VISIBILITY GATE ──
 // Hero canvases drew continuously for the whole visit, including while the
 // visitor was far down the page or the tab was hidden. This keeps a loop
