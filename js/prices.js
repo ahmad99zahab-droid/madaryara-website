@@ -138,7 +138,7 @@ const devicePrices = {
   "Radwag MA 50.R": { price: 1255.36, estimated: true },
   "Radwag AS 220 R.2 Plus": { price: 1497.93, estimated: false },
   "Radwag WTC 2000": { price: 776.65, estimated: false },
-  "Thermomac FDO Trockenschrank": { price: 1742.15, estimated: true },
+  "Thermomac FDO Drying Oven": { price: 1742.15, estimated: true },
   "Thermomac VO91 / VO52": { price: 3031.71, estimated: false },
   "Thermomac ICT210": { price: 3091.9, estimated: false },
   "Thermomac SDO65 / SDO45": { price: 1742.15, estimated: true },
