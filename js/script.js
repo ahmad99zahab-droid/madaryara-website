@@ -748,6 +748,501 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   });
 })();
 
+// ── MARKEN-FINDER (Suche über dem Markenstreifen) ──
+// Der Besucher weiß, welches Gerät er braucht, aber nicht, welche der 46
+// Marken es führt. Dieses Feld dreht die Richtung um: Er tippt den Gerätetyp,
+// bekommt sofort Vorschläge, und ein Klick darauf zeigt alle passenden Geräte.
+//
+// Die Gerätenamen selbst sind fast nur Marke + Modellnummer ("Borosil
+// 4980029") - nach "Mikroskop" zu suchen würde darin nie etwas finden. Der
+// Gerätetyp steht stattdessen in der Kategoriezeile jeder Kachel, und die ist
+// übersetzt. Deshalb liest der Finder die Typen aus dem DOM statt aus dem
+// Index: So sucht ein arabischer Besucher auf Arabisch.
+(function () {
+  const input = document.getElementById('brandFinderInput');
+  if (!input) return;
+
+  const finder = input.closest('.brand-finder');
+  const clearBtn = finder.querySelector('.brand-finder-clear');
+  const suggestBox = document.getElementById('brandFinderSuggest');
+  const status = finder.querySelector('.brand-finder-status');
+  const results = document.getElementById('brandFinderResults');
+  const resultsTitle = results.querySelector('.brand-finder-results-title');
+  const resultsGrid = results.querySelector('.brand-finder-grid');
+  const moreWrap = results.querySelector('.brand-finder-more');
+  const moreBtn = moreWrap.querySelector('.brand-more-btn');
+  const moreCount = moreWrap.querySelector('.brand-more-count');
+
+  const BATCH = 20;
+  const MAX_SUGGESTIONS = 8;
+  const MAX_DEVICE_SUGGESTIONS = 3;
+
+  function t(key, fallback) {
+    const v = window.i18n && window.i18n.t ? window.i18n.t(key) : undefined;
+    return v !== undefined ? v : fallback;
+  }
+
+  // Arabisch wird auf vielerlei Art geschrieben: mit und ohne Hamza, mit
+  // Vokalzeichen, mit Dehnungsstrich. Ohne diese Angleichung findet
+  // "اجهزة" nichts, obwohl auf der Seite "أجهزة" steht.
+  function norm(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u0652\u0640\u0670]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/[\u200E\u200F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  // Wonach Leute suchen und was auf der Seite steht, ist selten dasselbe Wort:
+  // "ميكروسكوب" (so sagt man es) gegen "مجاهر" (so steht es da), "scale"
+  // gegen "balance". Jede Zeile ist eine Gruppe gleichbedeutender Wörter; wird
+  // eines getippt, wird auch nach den anderen gesucht.
+  const SYNONYMS = [
+    ['microscope', 'مجهر', 'مجاهر', 'ميكروسكوب', 'مايكروسكوب'],
+    ['balance', 'scale', 'ميزان', 'موازين', 'بالانس', 'حساسه'],
+    ['oven', 'فرن', 'افران', 'اوفن'],
+    ['incubator', 'حاضنه', 'حاضنات', 'حضانه', 'انكوباتور'],
+    ['centrifuge', 'طرد مركزي', 'سنتريفيوج', 'سنترفيوج'],
+    ['glassware', 'glass', 'زجاجيات', 'زجاج', 'قزاز'],
+    ['chemical', 'كيماويات', 'كيميائيه', 'كيمياء'],
+    ['thermometer', 'temperature', 'حراره', 'ترمومتر', 'تيرمومتر'],
+    ['pipette', 'tips', 'ماصات', 'ماصه', 'بيبيت'],
+    ['distiller', 'distilled', 'تقطير', 'مقطر'],
+    ['refractometer', 'انكسار', 'رفراكتوميتر'],
+    ['autoclave', 'steriliser', 'sterilizer', 'تعقيم', 'اوتوكلاف'],
+    ['pump', 'مضخات', 'مضخه'],
+    ['water bath', 'حمام مائي', 'حمامات مائيه', 'بانيو'],
+    ['culture media', 'agar', 'اوساط زراعه', 'اجار', 'ميديا'],
+    ['gloves', 'قفازات', 'كفوف'],
+    ['ph', 'حموضه', 'بي اتش'],
+    ['conductivity', 'توصيليه', 'موصليه'],
+    ['oxygen', 'اكسجين', 'اوكسجين'],
+    ['hydrometer', 'density', 'هيدروميتر', 'كثافه'],
+    ['shaker', 'هزاز', 'هزازات', 'رجاج'],
+    ['photometer', 'قياس ضوئي', 'فوتومتر'],
+    ['strips', 'شرائط', 'شريط فحص'],
+    ['goggles', 'نظارات', 'حمايه', 'سلامه'],
+    ['homogeniser', 'homogenizer', 'مجانسات', 'مجانس'],
+    ['suture', 'خيوط جراحيه', 'خياطه'],
+    ['colour', 'color', 'gloss', 'الوان', 'لون', 'لمعان'],
+    ['milk', 'حليب', 'لبن'],
+    ['burette', 'سحاحات', 'سحاحه', 'بيوريت'],
+    ['logger', 'مسجلات', 'مسجل بيانات'],
+    ['tachometer', 'speed', 'سرعه', 'تاكومتر'],
+    ['flavouring', 'flavour', 'نكهات', 'نكهه'],
+    ['parafilm', 'film', 'افلام', 'بارافيلم'],
+    ['marker', 'pens', 'اقلام', 'قلم', 'ماركر'],
+    ['moisture', 'رطوبه'],
+    ['reagent', 'buffer', 'كواشف', 'كاشف', 'محاليل منظمه'],
+    ['vacuum', 'تفريغ', 'فاكيوم'],
+    ['consumables', 'مستهلكات'],
+    ['slides', 'هيماتوكريت', 'شرائح'],
+    ['water analysis', 'تحليل المياه', 'مياه']
+  ].map(group => group.map(norm));
+
+  function expand(query) {
+    const out = [query];
+    SYNONYMS.forEach(group => {
+      if (group.some(term => term.indexOf(query) === 0 || query.indexOf(term) === 0)) {
+        group.forEach(term => { if (out.indexOf(term) < 0) out.push(term); });
+      }
+    });
+    return out;
+  }
+
+  function hits(haystack, queries) {
+    const h = norm(haystack);
+    return queries.some(q => q && h.indexOf(q) >= 0);
+  }
+
+  // ── Die Kacheln und die Gerätetypen daraus ──
+  const tiles = Array.from(document.querySelectorAll('#markenstreifen .brand-tile')).map(el => {
+    const link = el.querySelector('a[href]');
+    const nameEl = el.querySelector('.brand-tile-name');
+    return {
+      el: el,
+      name: nameEl ? nameEl.textContent.trim() : '',
+      page: link ? link.getAttribute('href') : '',
+      catEl: el.querySelector('.brand-tile-cat')
+    };
+  });
+
+  let types = [];
+  function buildTypes() {
+    const map = new Map();
+    tiles.forEach(tile => {
+      const text = tile.catEl ? tile.catEl.textContent.trim() : '';
+      if (!text) return;
+      // "Ovens, water baths & incubators" sind drei Typen, nicht einer; im
+      // Arabischen hängt das "و" am nächsten Wort ("حمامات وحاضنات").
+      text.split(/\s*[&,/]\s*|\s+and\s+|\s+و(?=\S)/)
+        .map(part => part.replace(/^و/, '').trim())
+        .filter(part => norm(part).length > 2)
+        .forEach(part => {
+          const key = norm(part);
+          if (!map.has(key)) map.set(key, { label: part, pages: new Set() });
+          map.get(key).pages.add(tile.page);
+        });
+    });
+    types = Array.from(map.values());
+  }
+  buildTypes();
+
+  // ── Der Geräteindex, erst beim ersten Tippen ──
+  let index = null;
+  let indexState = 'idle';   // idle | loading | ready | failed
+
+  function loadIndex() {
+    if (indexState !== 'idle') return;
+    indexState = 'loading';
+    fetch('data/devices.json')
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .then(data => {
+        index = data;
+        indexState = 'ready';
+        if (input.value.trim()) run();          // was während des Ladens getippt wurde
+      })
+      .catch(() => { indexState = 'failed'; });
+  }
+
+  function devicesOfPages(pages) {
+    if (!index) return [];
+    return index.devices.filter(d => pages.has(d.p));
+  }
+
+  function countOfPages(pages) {
+    if (!index) return null;
+    let n = 0;
+    index.brands.forEach(b => { if (pages.has(b.page)) n += b.count; });
+    return n;
+  }
+
+  // ── Vorschläge ──
+  function buildSuggestions(queries) {
+    const list = [];
+
+    // Gerätetyp zuerst: Danach sucht jemand, der noch keine Marke kennt.
+    types.forEach(type => {
+      if (!hits(type.label, queries)) return;
+      list.push({
+        kind: 'type',
+        label: type.label,
+        badge: t('markenstreifen.groupType', 'Device type'),
+        count: countOfPages(type.pages),
+        pages: type.pages
+      });
+    });
+
+    tiles.forEach(tile => {
+      if (!hits(tile.name, queries)) return;
+      const pages = new Set([tile.page]);
+      list.push({
+        kind: 'brand',
+        label: tile.name,
+        badge: t('markenstreifen.groupBrand', 'Brand'),
+        count: countOfPages(pages),
+        pages: pages
+      });
+    });
+
+    if (index) {
+      let added = 0;
+      for (let i = 0; i < index.devices.length && added < MAX_DEVICE_SUGGESTIONS; i++) {
+        const d = index.devices[i];
+        if (!hits(d.n, queries)) continue;
+        // Eine Marke, die schon als Vorschlag dasteht, nicht noch einmal über
+        // ihre Geräte wiederholen.
+        if (list.some(s => s.kind === 'brand' && s.pages.has(d.p))) continue;
+        list.push({
+          kind: 'device',
+          label: d.n,
+          badge: t('markenstreifen.groupDevice', 'Device'),
+          count: null,
+          device: d,
+          queries: queries
+        });
+        added++;
+      }
+    }
+
+    return list.slice(0, MAX_SUGGESTIONS);
+  }
+
+  function markMatch(label, queries) {
+    const span = document.createElement('span');
+    span.className = 'brand-finder-option-label';
+    // Hervorgehoben wird nur, was wortwoertlich im Text steht: Die
+    // Angleichung oben entfernt Zeichen, ihre Stellen passen also nicht
+    // zurueck auf das Original. Lieber keine Markierung als eine falsche.
+    const hay = label.toLowerCase();
+    let at = -1;
+    let len = 0;
+    for (let i = 0; i < queries.length && at < 0; i++) {
+      const q = queries[i];
+      if (!q) continue;
+      const found = hay.indexOf(q);
+      if (found >= 0) { at = found; len = q.length; }
+    }
+    if (at < 0) {
+      span.textContent = label;
+      return span;
+    }
+    span.appendChild(document.createTextNode(label.slice(0, at)));
+    const hit = document.createElement('mark');
+    hit.textContent = label.slice(at, at + len);
+    span.appendChild(hit);
+    span.appendChild(document.createTextNode(label.slice(at + len)));
+    return span;
+  }
+
+  let suggestions = [];
+  let activeIndex = -1;
+
+  function renderSuggestions(list, queries) {
+    suggestions = list;
+    activeIndex = -1;
+    suggestBox.innerHTML = '';
+    if (!list.length) {
+      suggestBox.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    list.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'brand-finder-option';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', 'false');
+      btn.dataset.index = String(i);
+      btn.appendChild(markMatch(s.label, queries));
+      const badge = document.createElement('span');
+      badge.className = 'brand-finder-option-kind';
+      badge.textContent = s.badge;
+      btn.appendChild(badge);
+      if (s.count) {
+        const c = document.createElement('span');
+        c.className = 'brand-finder-option-count';
+        c.textContent = String(s.count);
+        btn.appendChild(c);
+      }
+      btn.addEventListener('click', () => pick(i));
+      li.appendChild(btn);
+      suggestBox.appendChild(li);
+    });
+    const hint = document.createElement('li');
+    hint.className = 'brand-finder-hint';
+    hint.setAttribute('role', 'presentation');
+    hint.textContent = t('markenstreifen.hint', 'Pick a suggestion to see every matching device.');
+    suggestBox.appendChild(hint);
+    suggestBox.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSuggestions() {
+    suggestBox.hidden = true;
+    suggestBox.innerHTML = '';
+    suggestions = [];
+    activeIndex = -1;
+    input.setAttribute('aria-expanded', 'false');
+  }
+
+  function setActive(next) {
+    const options = suggestBox.querySelectorAll('.brand-finder-option');
+    if (!options.length) return;
+    if (activeIndex >= 0 && options[activeIndex]) {
+      options[activeIndex].classList.remove('is-active');
+      options[activeIndex].setAttribute('aria-selected', 'false');
+    }
+    activeIndex = (next + options.length) % options.length;
+    options[activeIndex].classList.add('is-active');
+    options[activeIndex].setAttribute('aria-selected', 'true');
+    options[activeIndex].scrollIntoView({ block: 'nearest' });
+  }
+
+  // ── Ergebnisraster ──
+  let resultDevices = [];
+  let shown = 0;
+  let resultLabel = '';
+
+  function deviceCard(d) {
+    const model = d.n.toLowerCase().indexOf(d.b.toLowerCase()) === 0
+      ? d.n.slice(d.b.length).trim()
+      : d.n;
+    const a = document.createElement('a');
+    a.className = 'mini-item-card brand-finder-device';
+    a.href = d.p;
+
+    const img = document.createElement('img');
+    img.src = d.i;
+    img.alt = d.n;
+    img.loading = 'lazy';
+    img.width = 160;
+    img.height = 160;
+    a.appendChild(img);
+
+    const name = document.createElement('span');
+    name.className = 'item-name';
+    const brand = document.createElement('span');
+    brand.className = 'item-brand';
+    brand.textContent = d.b;
+    const mdl = document.createElement('span');
+    mdl.className = 'item-model';
+    mdl.textContent = model || d.n;
+    name.appendChild(brand);
+    name.appendChild(document.createTextNode(' '));
+    name.appendChild(mdl);
+    a.appendChild(name);
+
+    const go = document.createElement('span');
+    go.className = 'search-device-go';
+    go.textContent = t('shared.details', 'Details') + ' →';
+    a.appendChild(go);
+    return a;
+  }
+
+  function paintTitle() {
+    resultsTitle.textContent = t('markenstreifen.resultsFor', 'Matching devices for “{q}”')
+      .replace('{q}', resultLabel);
+  }
+
+  function paintBatch() {
+    const next = resultDevices.slice(shown, shown + BATCH);
+    next.forEach(d => resultsGrid.appendChild(deviceCard(d)));
+    shown += next.length;
+    const left = resultDevices.length - shown;
+    moreWrap.hidden = left <= 0;
+    moreCount.textContent = left > 0 ? '(' + left + ')' : '';
+  }
+
+  function showResults(label, devices) {
+    resultDevices = devices;
+    resultLabel = label;
+    shown = 0;
+    resultsGrid.innerHTML = '';
+    paintTitle();
+    paintBatch();
+    results.hidden = false;
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function hideResults() {
+    results.hidden = true;
+    resultsGrid.innerHTML = '';
+    resultDevices = [];
+    shown = 0;
+  }
+
+  function pick(i) {
+    const s = suggestions[i];
+    if (!s) return;
+    closeSuggestions();
+    if (indexState === 'failed') {
+      // Ohne Index kann nichts gezeigt werden - dann wenigstens hinführen.
+      const page = s.device ? s.device.p : Array.from(s.pages)[0];
+      if (page) window.location.href = page;
+      return;
+    }
+    if (s.kind === 'device') {
+      // "Ähnlich" heißt hier: alles, was auf dieselbe Eingabe passt, über alle
+      // Marken hinweg - nicht nur das eine angeklickte Gerät.
+      const similar = index.devices.filter(d => hits(d.n, s.queries));
+      showResults(input.value.trim(), similar.length ? similar : [s.device]);
+    } else {
+      showResults(s.label, devicesOfPages(s.pages));
+    }
+    input.value = s.kind === 'device' ? input.value : s.label;
+    clearBtn.hidden = !input.value;
+    filterTiles(expand(norm(input.value)));
+  }
+
+  function filterTiles(queries) {
+    let visible = 0;
+    tiles.forEach(tile => {
+      const cat = tile.catEl ? tile.catEl.textContent : '';
+      const match = hits(tile.name, queries) || hits(cat, queries);
+      tile.el.classList.toggle('is-finder-hidden', !match);
+      if (match) visible++;
+    });
+    return visible;
+  }
+
+  function resetTiles() {
+    tiles.forEach(tile => tile.el.classList.remove('is-finder-hidden'));
+  }
+
+  function run() {
+    const raw = input.value.trim();
+    const query = norm(raw);
+    clearBtn.hidden = raw.length === 0;
+
+    if (!query) {
+      closeSuggestions();
+      resetTiles();
+      status.hidden = true;
+      hideResults();
+      return;
+    }
+
+    loadIndex();
+    const queries = expand(query);
+    const visible = filterTiles(queries);
+    const list = buildSuggestions(queries);
+    renderSuggestions(list, queries);
+
+    status.hidden = false;
+    if (!visible && !list.length) {
+      status.textContent = t('markenstreifen.noHits',
+        'Nothing found for “{q}”. Try a device type such as “pH” or “microscope”.')
+        .replace('{q}', raw);
+    } else {
+      status.textContent = t('markenstreifen.brandsLeft', '{n} of 46 brands match')
+        .replace('{n}', visible);
+    }
+  }
+
+  input.addEventListener('input', run);
+  input.addEventListener('focus', () => { if (input.value.trim() && !suggestions.length) run(); });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIndex + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIndex - 1); }
+    else if (e.key === 'Enter') {
+      if (suggestions.length) { e.preventDefault(); pick(activeIndex >= 0 ? activeIndex : 0); }
+    } else if (e.key === 'Escape') { closeSuggestions(); }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    run();
+    input.focus();
+  });
+
+  moreBtn.addEventListener('click', paintBatch);
+
+  document.addEventListener('click', e => {
+    if (!finder.contains(e.target)) closeSuggestions();
+  });
+
+  // Beim Sprachwechsel ändern sich die Kategorietexte der Kacheln, also auch
+  // die Gerätetypen, nach denen gesucht werden kann.
+  document.addEventListener('i18n:change', () => {
+    buildTypes();
+    if (!results.hidden) {
+      paintTitle();
+      resultsGrid.querySelectorAll('.search-device-go').forEach(el => {
+        el.textContent = t('shared.details', 'Details') + ' →';
+      });
+    }
+    if (input.value.trim()) run();
+  });
+})();
+
 // ── CANVAS VISIBILITY GATE ──
 // Hero canvases drew continuously for the whole visit, including while the
 // visitor was far down the page or the tab was hidden. This keeps a loop

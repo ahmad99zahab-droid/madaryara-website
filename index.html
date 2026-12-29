@@ -312,8 +312,7 @@
     </div>
 
     <div class="hero-content">
-      <div class="badge" data-i18n="hero.badge">Professioneller Gerätehandel &amp; Export</div>
-      <p class="hero-typewriter-line" aria-live="polite"><span id="hero-typewriter"></span><span class="hero-tw-cursor" aria-hidden="true"></span></p>
+      <div class="badge hero-tw-badge"><span id="hero-typewriter"></span><span class="hero-tw-cursor" aria-hidden="true"></span></div>
       <h1 data-i18n-html="hero.title">Präzise Messtechnik<br/><span>für Wasseranalyse</span></h1>
       <p data-i18n="hero.desc">
         Wir exportieren und handeln mit hochwertigen Analyse- und Messgeräten weltweit.
@@ -375,6 +374,25 @@
       <p class="section-sub" data-i18n="markenstreifen.sub">
         Klicken Sie auf eine Marke, um alle verfügbaren Geräte mit Foto anzusehen.
       </p>
+    </div>
+    <div class="brand-finder" data-reveal>
+      <div class="catalog-search brand-finder-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="brandFinderInput" class="brand-finder-input" placeholder="What are you looking for? e.g. microscope, pH, glassware, Borosil &hellip;" data-i18n-placeholder="markenstreifen.searchPlaceholder" aria-label="Search brands and devices" data-i18n-aria="markenstreifen.searchAria" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="brandFinderSuggest" aria-autocomplete="list" />
+        <button type="button" class="brand-finder-clear" aria-label="Clear search" data-i18n-aria="markenstreifen.clearAria" hidden>&times;</button>
+      </div>
+      <ul class="brand-finder-suggest" id="brandFinderSuggest" role="listbox" aria-label="Suggestions" hidden></ul>
+      <p class="brand-finder-status" role="status" hidden></p>
+    </div>
+    <div class="brand-finder-results" id="brandFinderResults" hidden>
+      <h3 class="brand-finder-results-title"></h3>
+      <div class="category-items-grid brand-page-grid brand-finder-grid"></div>
+      <div class="brand-finder-more" hidden>
+        <button type="button" class="brand-more-btn">
+          <span data-i18n="shared.showMore">Show more devices</span>
+          <span class="brand-more-count"></span>
+        </button>
+      </div>
     </div>
     <div class="brand-strip">
       <div class="brand-tile" data-reveal>

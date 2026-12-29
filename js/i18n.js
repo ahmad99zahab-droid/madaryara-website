@@ -31,7 +31,17 @@ const translations = {
     markenstreifen: {
             tag: "Our Brands",
       title: "Brands <span>We Trust</span>",
-      sub: "Click on a brand to see all available devices with photos."
+      sub: "Click on a brand to see all available devices with photos.",
+      searchPlaceholder: "What are you looking for? e.g. microscope, pH, glassware, Borosil …",
+      searchAria: "Search brands and devices",
+      clearAria: "Clear search",
+      groupType: "Device type",
+      groupBrand: "Brand",
+      groupDevice: "Device",
+      hint: "Pick a suggestion to see every matching device.",
+      resultsFor: "Matching devices for “{q}”",
+      noHits: "Nothing found for “{q}”. Try a device type such as “pH” or “microscope”.",
+      brandsLeft: "{n} of 46 brands match"
     },
     brandintro: {
             optika: "Italian manufacturer of microscopes for laboratory, education and industrial quality control.",
@@ -778,7 +788,17 @@ const translations = {
     markenstreifen: {
             tag: "ماركاتنا",
       title: "ماركات <span>نثق بها</span>",
-      sub: "اضغط على ماركة لعرض جميع الأجهزة المتوفرة مع الصور."
+      sub: "اضغط على ماركة لعرض جميع الأجهزة المتوفرة مع الصور.",
+      searchPlaceholder: "عمَّ تبحث؟ مثلاً ميكروسكوب، pH، زجاجيات، Borosil …",
+      searchAria: "البحث في الماركات والأجهزة",
+      clearAria: "مسح البحث",
+      groupType: "نوع الجهاز",
+      groupBrand: "ماركة",
+      groupDevice: "جهاز",
+      hint: "اختر اقتراحًا لعرض كل الأجهزة المطابقة.",
+      resultsFor: "الأجهزة المطابقة لـ «{q}»",
+      noHits: "لا نتائج لـ «{q}». جرّب نوع جهاز مثل «pH» أو «ميكروسكوب».",
+      brandsLeft: "الماركات المطابقة: {n} من ٤٦"
     },
     brandintro: {
             optika: "شركة إيطالية مصنعة للميكروسكوبات للمختبرات والتعليم ومراقبة الجودة الصناعية.",

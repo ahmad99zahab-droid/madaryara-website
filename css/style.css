@@ -3687,6 +3687,19 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   animation: blink 0.9s step-end infinite;
 }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+/* The hero carried a badge line and a separate typewriter line: two blocks of
+   text stacked above the headline saying much the same thing. They are one
+   pill now. The fixed minimum width matters for more than looks - without it
+   the pill would resize on every typed character and shove the headline a
+   little on every frame. */
+.hero-tw-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15em;
+  min-height: 1.5em;
+}
+
 
 /* ── 4. 3D FLIP CARDS (mini-item-card) ── */
 .mini-item-card {
@@ -4256,3 +4269,194 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   pointer-events: none;
 }
 
+
+
+/* ── MARKEN-FINDER (Suchfeld über dem Markenstreifen) ───────────────────────
+   Das Feld tut zwei Dinge gleichzeitig: Während getippt wird, blendet es die
+   46 Markenkacheln auf die passenden herunter, und darunter schlägt es
+   konkrete Treffer vor (Gerätetyp, Marke, einzelnes Gerät). Erst ein Klick
+   auf einen Vorschlag lädt das Ergebnisraster - vorher wird nichts
+   nachgeladen, damit das Tippen nicht ruckelt. */
+
+.brand-finder {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto 34px;
+  z-index: 6;
+}
+
+.brand-finder-field { margin-top: 0; max-width: none; }
+
+/* Die Vorschlagsliste liegt über dem Markenstreifen, nicht darin: Sie soll
+   die Kacheln überdecken statt sie bei jedem Buchstaben zu verschieben. */
+.brand-finder-suggest {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 340px;
+  overflow-y: auto;
+  background: rgba(var(--surface-rgb), 0.98);
+  border: 1.5px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 16px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+  text-align: start;
+  z-index: 7;
+}
+
+.brand-finder-suggest[hidden] { display: none; }
+
+.brand-finder-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.brand-finder-option:hover,
+.brand-finder-option.is-active {
+  background: rgba(var(--accent-rgb), 0.16);
+}
+
+.brand-finder-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-finder-option mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.brand-finder-option-kind {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.14);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.brand-finder-option-count {
+  flex: 0 0 auto;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.brand-finder-status {
+  margin: 12px 0 0;
+  font-size: 0.86rem;
+  color: var(--accent);
+  text-align: center;
+}
+
+.brand-finder-status[hidden] { display: none; }
+
+.brand-finder-results { margin-bottom: 40px; }
+.brand-finder-results[hidden] { display: none; }
+
+.brand-finder-results-title {
+  margin: 0 0 20px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  text-align: center;
+}
+
+.brand-finder-grid { margin-bottom: 24px; }
+
+.brand-finder-more {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 36px;
+}
+
+.brand-finder-more[hidden] { display: none; }
+
+/* Gleiche Begründung wie bei .brand-page-more: .btn-small steht weiter unten
+   im Stylesheet und würde den Knopf sonst über die ganze Breite ziehen. */
+.brand-finder-more .brand-more-btn,
+.brand-finder-results .brand-more-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  background: transparent;
+  color: var(--accent);
+  border: 1.5px solid rgba(var(--accent-rgb), 0.55);
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.brand-finder-more .brand-more-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+/* Beim Filtern verschwinden Kacheln ganz, statt blass zu werden: Eine halb
+   sichtbare Kachel sieht aus wie ein Fehler. */
+.brand-tile.is-finder-hidden { display: none; }
+
+/* Die Karte ist ein Link, also unterstreicht der Browser alles darin -
+   Markenname, Modellnummer und "Details". */
+a.brand-finder-device {
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand-finder-device .brand-finder-device-brand {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .brand-finder { margin-bottom: 26px; }
+  .brand-finder-option-kind { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-finder-more .brand-more-btn:hover { transform: none; }
+  .brand-finder-option { transition: none; }
+}
+
+.brand-finder-hint {
+  padding: 8px 12px 4px;
+  color: var(--text-soft);
+  font-size: 0.74rem;
+  text-align: center;
+  list-style: none;
+}
