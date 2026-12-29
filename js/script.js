@@ -748,6 +748,35 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   });
 })();
 
+// ── CANVAS VISIBILITY GATE ──
+// Hero canvases drew continuously for the whole visit, including while the
+// visitor was far down the page or the tab was hidden. This keeps a loop
+// running only while its canvas is actually on screen.
+function runWhileVisible(canvas, drawFrame) {
+  let rafId = null;
+  let onScreen = false;
+
+  function frame() {
+    rafId = null;
+    if (!onScreen || document.hidden) return;
+    drawFrame();
+    rafId = requestAnimationFrame(frame);
+  }
+  function start() { if (rafId === null && onScreen && !document.hidden) rafId = requestAnimationFrame(frame); }
+  function stop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => {
+      onScreen = es[0].isIntersecting;
+      onScreen ? start() : stop();
+    }, { threshold: 0 }).observe(canvas);
+  } else {
+    onScreen = true;                       // no observer: behave as before
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  start();
+}
+
 // ── VISUAL ENHANCEMENTS ──────────────────────────────────────────────────────
 
 // ── 1. PARTICLE CANVAS (hero background network) ──
@@ -807,12 +836,11 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       }
     }
     ctx.globalAlpha = 1;
-    requestAnimationFrame(draw);
   }
 
   window.addEventListener('resize', () => { resize(); init(); });
   init();
-  draw();
+  runWhileVisible(canvas, draw);
 })();
 
 // ── 2. TYPEWRITER EFFECT (hero) ──
@@ -1158,9 +1186,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       ctx.fillText(p.text, p.x, p.y);
       ctx.restore();
     }
-
-    requestAnimationFrame(draw);
   }
 
-  draw();
+  runWhileVisible(canvas, draw);
 })();

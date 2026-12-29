@@ -382,7 +382,7 @@ const translations = {
     hero: {
       badge: 'Professional Equipment Trading &amp; Export',
       title: 'Everything Your Lab Needs<br/><span>from 46 Trusted Brands</span>',
-      desc: 'We export and trade laboratory and measurement equipment worldwide: microscopes, balances, glassware, chemicals, drying ovens and water analysis – 593 devices from a single source, fast and reliable.',
+      desc: '593 lab and measurement devices from 46 brands – from one source, worldwide.',
       btnPrimary: 'Discover Products',
       btnOutline: 'Get in Touch',
       floatBadge: 'Fast delivery',
@@ -1129,7 +1129,7 @@ const translations = {
     hero: {
       badge: 'تجارة وتصدير معدات احترافية',
       title: 'كل ما يحتاجه مختبرك<br/><span>من ٤٦ ماركة موثوقة</span>',
-      desc: 'نصدّر ونتاجر بأجهزة المختبرات والقياس حول العالم: مجاهر، موازين، زجاجيات، كيماويات، أفران تجفيف، وتحليل مياه – ٥٩٣ جهازًا من مصدر واحد، بسرعة وموثوقية.',
+      desc: '٥٩٣ جهاز مختبر وقياس من ٤٦ ماركة – من مصدر واحد، إلى العالم كله.',
       btnPrimary: 'تصفح المنتجات',
       btnOutline: 'تواصل معنا',
       floatBadge: 'توصيل سريع',
