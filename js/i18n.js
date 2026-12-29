@@ -391,8 +391,8 @@ const translations = {
     },
     hero: {
       badge: 'Professional Equipment Trading &amp; Export',
-      title: 'Everything Your Lab Needs<br/><span>from 46 Trusted Brands</span>',
-      desc: '593 lab and measurement devices from 46 brands – from one source, worldwide.',
+      title: 'From Our Shelves<br/><span>to Your Bench</span>',
+      desc: 'Laboratory and measurement equipment, handled by people who know what it does.',
       btnPrimary: 'Discover Products',
       btnOutline: 'Get in Touch',
       floatBadge: 'Fast delivery',
@@ -1148,8 +1148,8 @@ const translations = {
     },
     hero: {
       badge: 'تجارة وتصدير معدات احترافية',
-      title: 'كل ما يحتاجه مختبرك<br/><span>من ٤٦ ماركة موثوقة</span>',
-      desc: '٥٩٣ جهاز مختبر وقياس من ٤٦ ماركة – من مصدر واحد، إلى العالم كله.',
+      title: 'من رفوفنا<br/><span>إلى طاولة مختبرك</span>',
+      desc: 'أجهزة مختبر وقياس، بين أيدي من يعرف ما تفعله.',
       btnPrimary: 'تصفح المنتجات',
       btnOutline: 'تواصل معنا',
       floatBadge: 'توصيل سريع',
