@@ -381,8 +381,8 @@ const translations = {
     },
     hero: {
       badge: 'Professional Equipment Trading &amp; Export',
-      title: 'Precision Measurement<br/><span>for Water Analysis</span>',
-      desc: 'We export and trade high-quality analysis and measurement devices worldwide. From photometers to laboratory drying ovens – everything from a single source, fast and reliable.',
+      title: 'Everything Your Lab Needs<br/><span>from 46 Trusted Brands</span>',
+      desc: 'We export and trade laboratory and measurement equipment worldwide: microscopes, balances, glassware, chemicals, drying ovens and water analysis – 593 devices from a single source, fast and reliable.',
       btnPrimary: 'Discover Products',
       btnOutline: 'Get in Touch',
       floatBadge: 'Fast delivery',
@@ -1128,8 +1128,8 @@ const translations = {
     },
     hero: {
       badge: 'تجارة وتصدير معدات احترافية',
-      title: 'تقنية قياس دقيقة<br/><span>لتحليل المياه</span>',
-      desc: 'نقوم بتصدير وتجارة أجهزة تحليل وقياس عالية الجودة في جميع أنحاء العالم. من أجهزة قياس الضوء إلى أفران التجفيف المعملية – كل ما تحتاجه من مصدر واحد، بسرعة وموثوقية.',
+      title: 'كل ما يحتاجه مختبرك<br/><span>من ٤٦ ماركة موثوقة</span>',
+      desc: 'نصدّر ونتاجر بأجهزة المختبرات والقياس حول العالم: مجاهر، موازين، زجاجيات، كيماويات، أفران تجفيف، وتحليل مياه – ٥٩٣ جهازًا من مصدر واحد، بسرعة وموثوقية.',
       btnPrimary: 'تصفح المنتجات',
       btnOutline: 'تواصل معنا',
       floatBadge: 'توصيل سريع',

@@ -570,7 +570,13 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   });
 })();
 
-// ── KATALOG SEARCH (live filter across all categories) ──
+// ── KATALOG SEARCH (live filter across all categories + every brand device) ──
+// The catalogue section on this page holds 86 cards. The site itself lists 593
+// devices across 46 brand pages, so searching a brand name used to answer "no
+// devices found" for Borosil, Merck or Palintest. The index written by
+// build.js covers all of them; it is fetched the first time someone types, so
+// a visitor who never searches never pays for it. If it cannot be loaded the
+// search still works exactly as before, over the catalogue alone.
 (function () {
   const input = document.getElementById('catalogSearch');
   const clearBtn = document.getElementById('catalogSearchClear');
@@ -582,6 +588,28 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   const categories = document.querySelectorAll('#katalog .catalog-category');
   const allCards = Array.from(document.querySelectorAll('#katalog .catalog-card'));
 
+  const MAX_DEVICE_RESULTS = 18;
+  let index = null;             // { brands, devices } once loaded
+  let indexState = 'idle';      // idle | loading | ready | failed
+
+  function loadIndex() {
+    if (indexState !== 'idle') return;
+    indexState = 'loading';
+    fetch('data/devices.json')
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .then(data => {
+        index = data;
+        indexState = 'ready';
+        if (input.value.trim()) runFilter();   // the query typed while it loaded
+      })
+      .catch(() => { indexState = 'failed'; });
+  }
+
+  function t(key, fallback) {
+    const v = window.i18n && window.i18n.t ? window.i18n.t(key) : undefined;
+    return v !== undefined ? v : fallback;
+  }
+
   function jumpToCatalogCard(card) {
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     card.classList.remove('search-jump-highlight');
@@ -589,28 +617,70 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     setTimeout(() => card.classList.remove('search-jump-highlight'), 1500);
   }
 
+  function findInIndex(query) {
+    if (!index) return { brands: [], devices: [] };
+    const brands = index.brands.filter(b => b.name.toLowerCase().includes(query));
+    const hit = new Set(brands.map(b => b.page));
+    const devices = index.devices.filter(d =>
+      d.n.toLowerCase().includes(query) || (hit.has(d.p) && brands.length === 1)
+    );
+    return { brands, devices };
+  }
+
+  function brandCard(b) {
+    const a = document.createElement('a');
+    a.className = 'search-brand-card';
+    a.href = b.page;
+    const logo = b.logo
+      ? `<span class="brand-logo-card"><img class="brand-logo-square" src="${b.logo}" alt="" loading="lazy" /></span>`
+      : '';
+    a.innerHTML = `${logo}
+      <span class="search-brand-name">${b.name}</span>
+      <span class="search-brand-count">${b.count}</span>
+      <span class="search-brand-go">${t('shared.viewAllDevices', 'View All Devices →')}</span>`;
+    return a;
+  }
+
+  function deviceCard(d) {
+    // the stored name starts with the brand, so the model is what follows it
+    const model = d.n.toLowerCase().startsWith(d.b.toLowerCase())
+      ? d.n.slice(d.b.length).trim()
+      : d.n;
+    const a = document.createElement('a');
+    a.className = 'mini-item-card search-device-card';
+    a.href = d.p;
+    a.innerHTML = `<img src="${d.i}" alt="${d.n}" loading="lazy" width="160" height="160" />
+      <span class="item-name"><span class="item-brand">${d.b}</span> <span class="item-model">${model || d.n}</span></span>
+      <span class="search-device-go">${t('shared.details', 'Details')} →</span>`;
+    return a;
+  }
+
   function renderResults(query) {
-    if (!resultsGrid || !flagshipGrid) return;
+    if (!resultsGrid || !flagshipGrid) return { catalog: 0, devices: 0, brands: 0 };
 
     if (!query) {
       resultsGrid.hidden = true;
       resultsGrid.innerHTML = '';
       flagshipGrid.hidden = false;
-      return;
+      return { catalog: 0, devices: 0, brands: 0 };
     }
 
     flagshipGrid.hidden = true;
-    const matches = allCards.filter(card => card.textContent.toLowerCase().includes(query));
-
-    if (matches.length === 0) {
-      const t = (window.i18n && window.i18n.t) || (() => undefined);
-      resultsGrid.innerHTML = `<div class="search-results-empty">${t('katalog.noSuggestions') || 'Keine Geräte gefunden.'}</div>`;
-      resultsGrid.hidden = false;
-      return;
-    }
+    const catalogHits = allCards.filter(card => card.textContent.toLowerCase().includes(query));
+    const { brands, devices } = findInIndex(query);
 
     resultsGrid.innerHTML = '';
-    matches.forEach(originalCard => {
+
+    if (catalogHits.length === 0 && brands.length === 0 && devices.length === 0) {
+      resultsGrid.innerHTML = `<div class="search-results-empty">${t('katalog.noSuggestions', 'Keine Geräte gefunden.')}</div>`;
+      resultsGrid.hidden = false;
+      return { catalog: 0, devices: 0, brands: 0 };
+    }
+
+    // a matching brand comes first: it is the shortest way to all its devices
+    brands.slice(0, 4).forEach(b => resultsGrid.appendChild(brandCard(b)));
+
+    catalogHits.forEach(originalCard => {
       const clone = originalCard.cloneNode(true);
       clone.classList.remove('search-hidden');
       clone.classList.add('is-clickable');
@@ -620,13 +690,18 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       });
       resultsGrid.appendChild(clone);
     });
+
+    devices.slice(0, MAX_DEVICE_RESULTS).forEach(d => resultsGrid.appendChild(deviceCard(d)));
     resultsGrid.hidden = false;
+    return { catalog: catalogHits.length, devices: devices.length, brands: brands.length };
   }
 
   function runFilter() {
     const query = input.value.trim().toLowerCase();
     clearBtn.hidden = query.length === 0;
-    renderResults(query);
+    if (query) loadIndex();
+
+    const counts = renderResults(query);
 
     if (!query) {
       categories.forEach(cat => {
@@ -637,29 +712,28 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       return;
     }
 
-    let totalMatches = 0;
     categories.forEach(cat => {
       let matchesInCategory = 0;
       cat.querySelectorAll('.catalog-card').forEach(card => {
-        const text = card.textContent.toLowerCase();
-        const matches = text.includes(query);
+        const matches = card.textContent.toLowerCase().includes(query);
         card.classList.toggle('search-hidden', !matches);
         if (matches) matchesInCategory++;
       });
       cat.classList.toggle('search-hidden', matchesInCategory === 0);
-      totalMatches += matchesInCategory;
     });
 
+    // a device found through a brand page counts just as much as one in the
+    // catalogue section, so the visitor is told what the site really holds
+    const total = counts.catalog + counts.devices;
     status.hidden = false;
-    const t = (window.i18n && window.i18n.t) || (() => undefined);
     const q = input.value.trim();
-    if (totalMatches === 0) {
-      status.textContent = (t('katalog.statusNone') || 'Keine Geräte gefunden für „{q}“.').replace('{q}', q);
+    if (total === 0) {
+      status.textContent = t('katalog.statusNone', 'Keine Geräte gefunden für „{q}“.').replace('{q}', q);
     } else {
-      const tpl = totalMatches === 1
-        ? (t('katalog.statusOne') || '{n} Gerät gefunden für „{q}“.')
-        : (t('katalog.statusMany') || '{n} Geräte gefunden für „{q}“.');
-      status.textContent = tpl.replace('{n}', totalMatches).replace('{q}', q);
+      const tpl = total === 1
+        ? t('katalog.statusOne', '{n} Gerät gefunden für „{q}“.')
+        : t('katalog.statusMany', '{n} Geräte gefunden für „{q}“.');
+      status.textContent = tpl.replace('{n}', total).replace('{q}', q);
     }
   }
 
