@@ -377,89 +377,113 @@
        daran stammen aus data/devices.json, nicht aus diesem HTML. -->
   <section id="berater" data-reveal>
     <div data-reveal>
-      <p class="section-tag" data-i18n="berater.tag">Not sure which device?</p>
-      <h2 class="section-title" data-i18n-html="berater.title">Three questions, <span>and we find it for you</span></h2>
+      <p class="section-tag" data-i18n="berater.tag">Find your device</p>
+      <h2 class="section-title" data-i18n-html="berater.title">Search by name, <span>or let us ask</span></h2>
       <p class="section-sub" data-i18n="berater.sub">
-        Tell us what you work on &ndash; we narrow 593 devices down to the ones that fit.
+        Know the model? Type it. Not sure? Answer three questions and we narrow it down for you.
       </p>
     </div>
 
     <div class="berater" data-reveal>
-      <ol class="berater-rail" aria-hidden="true">
-        <li class="berater-rail-step is-active" data-rail="1"><span>1</span><em data-i18n="berater.step1">Purpose</em></li>
-        <li class="berater-rail-step" data-rail="2"><span>2</span><em data-i18n="berater.step2">Type</em></li>
-        <li class="berater-rail-step" data-rail="3"><span>3</span><em data-i18n="berater.step3">Brand</em></li>
-      </ol>
+      <div class="berater-raum">
 
-      <div class="berater-panel" data-panel="1">
-        <h3 class="berater-question" data-i18n="berater.q1">What do you work on?</h3>
-        <div class="berater-options berater-options--wide">
-          <button class="berater-option" type="button" data-value="microscopy">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M12 10v5"/><path d="M8 20h8"/><path d="M7 15h10l-1.5 5h-7z"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.microscopy">microscopy</span>
-            <span class="berater-option-count" aria-hidden="true">23</span>
-          </button>
-          <button class="berater-option" type="button" data-value="weighing">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M3 8h18"/><path d="M6 8l-3 6a3 3 0 0 0 6 0z"/><path d="M18 8l-3 6a3 3 0 0 0 6 0z"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.weighing">weighing</span>
-            <span class="berater-option-count" aria-hidden="true">14</span>
-          </button>
-          <button class="berater-option" type="button" data-value="liquids">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5S6 9.3 6 13.5a6 6 0 0 0 12 0C18 9.3 12 2.5 12 2.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.liquids">liquids</span>
-            <span class="berater-option-count" aria-hidden="true">147</span>
-          </button>
-          <button class="berater-option" type="button" data-value="heat">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M8.5 12.5c1-1.5 2-1.5 3 0s2 1.5 3 0"/><path d="M8.5 16c1-1.5 2-1.5 3 0s2 1.5 3 0"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.heat">heat</span>
-            <span class="berater-option-count" aria-hidden="true">39</span>
-          </button>
-          <button class="berater-option" type="button" data-value="prep">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6"/><path d="M10 2v6.5L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 8.5V2"/><path d="M7 15h10"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.prep">prep</span>
-            <span class="berater-option-count" aria-hidden="true">12</span>
-          </button>
-          <button class="berater-option" type="button" data-value="chemicals">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12"/><path d="M8 3v5.5L4.8 18A2 2 0 0 0 6.7 21h10.6a2 2 0 0 0 1.9-3L16 8.5V3"/><circle cx="10.5" cy="16" r="1"/><circle cx="14" cy="18" r="1"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.chemicals">chemicals</span>
-            <span class="berater-option-count" aria-hidden="true">189</span>
-          </button>
-          <button class="berater-option" type="button" data-value="labware">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5v6l3 4v8H6a2 2 0 0 1-2-2V3z"/><path d="M15 3h5v16a2 2 0 0 1-2 2h-3V3z"/><path d="M15 9h5"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.labware">labware</span>
-            <span class="berater-option-count" aria-hidden="true">134</span>
-          </button>
-          <button class="berater-option" type="button" data-value="testing">
-            <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 3 13 3-9 2 4h5"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg></span>
-            <span class="berater-option-text" data-i18n="berater.g.testing">testing</span>
-            <span class="berater-option-count" aria-hidden="true">35</span>
-          </button>
+        <!-- Links der gefuehrte Weg, rechts die direkte Suche. Wer den Namen
+             seines Geraets kennt, tippt ihn; wer ihn nicht kennt, klickt sich
+             durch drei Fragen. Beide enden in derselben Trefferliste. -->
+        <div class="berater-weg">
+          <ol class="berater-rail" aria-hidden="true">
+            <li class="berater-rail-step is-active" data-rail="1"><span>1</span><em data-i18n="berater.step1">Purpose</em></li>
+            <li class="berater-rail-step" data-rail="2"><span>2</span><em data-i18n="berater.step2">Type</em></li>
+            <li class="berater-rail-step" data-rail="3"><span>3</span><em data-i18n="berater.step3">Brand</em></li>
+          </ol>
+
+          <div class="berater-panel" data-panel="1">
+            <h3 class="berater-question" data-i18n="berater.q1">What do you work on?</h3>
+            <div class="berater-options berater-options--wide">
+              <button class="berater-option" type="button" data-value="microscopy">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M12 10v5"/><path d="M8 20h8"/><path d="M7 15h10l-1.5 5h-7z"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.microscopy">microscopy</span>
+                <span class="berater-option-count" aria-hidden="true">23</span>
+              </button>
+              <button class="berater-option" type="button" data-value="weighing">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M3 8h18"/><path d="M6 8l-3 6a3 3 0 0 0 6 0z"/><path d="M18 8l-3 6a3 3 0 0 0 6 0z"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.weighing">weighing</span>
+                <span class="berater-option-count" aria-hidden="true">14</span>
+              </button>
+              <button class="berater-option" type="button" data-value="liquids">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5S6 9.3 6 13.5a6 6 0 0 0 12 0C18 9.3 12 2.5 12 2.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.liquids">liquids</span>
+                <span class="berater-option-count" aria-hidden="true">147</span>
+              </button>
+              <button class="berater-option" type="button" data-value="heat">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M8.5 12.5c1-1.5 2-1.5 3 0s2 1.5 3 0"/><path d="M8.5 16c1-1.5 2-1.5 3 0s2 1.5 3 0"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.heat">heat</span>
+                <span class="berater-option-count" aria-hidden="true">39</span>
+              </button>
+              <button class="berater-option" type="button" data-value="prep">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6"/><path d="M10 2v6.5L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 8.5V2"/><path d="M7 15h10"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.prep">prep</span>
+                <span class="berater-option-count" aria-hidden="true">12</span>
+              </button>
+              <button class="berater-option" type="button" data-value="chemicals">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12"/><path d="M8 3v5.5L4.8 18A2 2 0 0 0 6.7 21h10.6a2 2 0 0 0 1.9-3L16 8.5V3"/><circle cx="10.5" cy="16" r="1"/><circle cx="14" cy="18" r="1"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.chemicals">chemicals</span>
+                <span class="berater-option-count" aria-hidden="true">189</span>
+              </button>
+              <button class="berater-option" type="button" data-value="labware">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5v6l3 4v8H6a2 2 0 0 1-2-2V3z"/><path d="M15 3h5v16a2 2 0 0 1-2 2h-3V3z"/><path d="M15 9h5"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.labware">labware</span>
+                <span class="berater-option-count" aria-hidden="true">134</span>
+              </button>
+              <button class="berater-option" type="button" data-value="testing">
+                <span class="berater-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 3 13 3-9 2 4h5"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg></span>
+                <span class="berater-option-text" data-i18n="berater.g.testing">testing</span>
+                <span class="berater-option-count" aria-hidden="true">35</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="berater-panel" data-panel="2" hidden>
+            <h3 class="berater-question" data-i18n="berater.q2">What exactly do you need?</h3>
+            <div class="berater-options">
+              <button class="berater-option" type="button" data-value="device">
+                <span class="berater-option-text" data-i18n="berater.k.device">An instrument</span>
+                <span class="berater-option-count" aria-hidden="true"></span>
+              </button>
+              <button class="berater-option" type="button" data-value="supply">
+                <span class="berater-option-text" data-i18n="berater.k.supply">Consumables &amp; chemicals</span>
+                <span class="berater-option-count" aria-hidden="true"></span>
+              </button>
+              <button class="berater-option" type="button" data-value="any">
+                <span class="berater-option-text" data-i18n="berater.k.any">Both &ndash; show me everything</span>
+                <span class="berater-option-count" aria-hidden="true"></span>
+              </button>
+            </div>
+            <button class="berater-back" type="button" data-i18n="berater.back">&larr; Back</button>
+          </div>
+
+          <div class="berater-panel" data-panel="3" hidden>
+            <h3 class="berater-question" data-i18n="berater.q3">Any brand in mind?</h3>
+            <div class="berater-options berater-options--brands"></div>
+            <button class="berater-back" type="button" data-i18n="berater.back">&larr; Back</button>
+          </div>
         </div>
-      </div>
 
-      <div class="berater-panel" data-panel="2" hidden>
-        <h3 class="berater-question" data-i18n="berater.q2">What exactly do you need?</h3>
-        <div class="berater-options">
-          <button class="berater-option" type="button" data-value="device">
-            <span class="berater-option-text" data-i18n="berater.k.device">An instrument</span>
-            <span class="berater-option-count" aria-hidden="true"></span>
-          </button>
-          <button class="berater-option" type="button" data-value="supply">
-            <span class="berater-option-text" data-i18n="berater.k.supply">Consumables &amp; chemicals</span>
-            <span class="berater-option-count" aria-hidden="true"></span>
-          </button>
-          <button class="berater-option" type="button" data-value="any">
-            <span class="berater-option-text" data-i18n="berater.k.any">Both &ndash; show me everything</span>
-            <span class="berater-option-count" aria-hidden="true"></span>
-          </button>
-        </div>
-        <button class="berater-back" type="button" data-i18n="berater.back">&larr; Back</button>
-      </div>
+        <div class="berater-oder" aria-hidden="true"><span data-i18n="berater.or">or</span></div>
 
-      <div class="berater-panel" data-panel="3" hidden>
-        <h3 class="berater-question" data-i18n="berater.q3">Any brand in mind?</h3>
-        <div class="berater-options berater-options--brands"></div>
-        <button class="berater-back" type="button" data-i18n="berater.back">&larr; Back</button>
+        <aside class="berater-suche">
+          <h3 class="berater-suche-titel" data-i18n="berater.searchTitle">Know the name?</h3>
+          <div class="brand-finder">
+            <div class="catalog-search brand-finder-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="brandFinderInput" class="brand-finder-input" placeholder="Model, device type or brand &hellip;" data-i18n-placeholder="markenstreifen.searchPlaceholder" aria-label="Search brands and devices" data-i18n-aria="markenstreifen.searchAria" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="brandFinderSuggest" aria-autocomplete="list" />
+              <button type="button" class="brand-finder-clear" aria-label="Clear search" data-i18n-aria="markenstreifen.clearAria" hidden>&times;</button>
+            </div>
+            <ul class="brand-finder-suggest" id="brandFinderSuggest" role="listbox" aria-label="Suggestions" hidden></ul>
+            <p class="brand-finder-status" role="status" hidden></p>
+          </div>
+          <p class="berater-suche-hinweis" data-i18n="berater.searchHint">A model number, a device type or a brand &ndash; e.g. MA 50, pH meter, Borosil.</p>
+        </aside>
       </div>
 
       <div class="berater-results" hidden>
@@ -473,6 +497,19 @@
           <button type="button" class="berater-reset" data-i18n="berater.reset">Start over</button>
         </div>
       </div>
+
+      <!-- Treffer der Namenssuche. Sie liegen in derselben Karte wie die der
+           drei Fragen, damit immer nur eine Antwort zugleich offen ist. -->
+      <div class="brand-finder-results" id="brandFinderResults" hidden>
+        <h3 class="brand-finder-results-title"></h3>
+        <div class="category-items-grid brand-page-grid brand-finder-grid"></div>
+        <div class="brand-finder-more" hidden>
+          <button type="button" class="brand-more-btn">
+            <span data-i18n="shared.showMore">Show more devices</span>
+            <span class="brand-more-count"></span>
+          </button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -484,25 +521,6 @@
       <p class="section-sub" data-i18n="markenstreifen.sub">
         Klicken Sie auf eine Marke, um alle verfügbaren Geräte mit Foto anzusehen.
       </p>
-    </div>
-    <div class="brand-finder" data-reveal>
-      <div class="catalog-search brand-finder-field">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="brandFinderInput" class="brand-finder-input" placeholder="What are you looking for? e.g. microscope, pH, glassware, Borosil &hellip;" data-i18n-placeholder="markenstreifen.searchPlaceholder" aria-label="Search brands and devices" data-i18n-aria="markenstreifen.searchAria" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="brandFinderSuggest" aria-autocomplete="list" />
-        <button type="button" class="brand-finder-clear" aria-label="Clear search" data-i18n-aria="markenstreifen.clearAria" hidden>&times;</button>
-      </div>
-      <ul class="brand-finder-suggest" id="brandFinderSuggest" role="listbox" aria-label="Suggestions" hidden></ul>
-      <p class="brand-finder-status" role="status" hidden></p>
-    </div>
-    <div class="brand-finder-results" id="brandFinderResults" hidden>
-      <h3 class="brand-finder-results-title"></h3>
-      <div class="category-items-grid brand-page-grid brand-finder-grid"></div>
-      <div class="brand-finder-more" hidden>
-        <button type="button" class="brand-more-btn">
-          <span data-i18n="shared.showMore">Show more devices</span>
-          <span class="brand-more-count"></span>
-        </button>
-      </div>
     </div>
     <!-- Die Huelle traegt die Perspektive, der Streifen darin die Drehung.
          Ohne eigene Huelle muesste die perspective am ganzen Abschnitt

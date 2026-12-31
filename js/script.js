@@ -1237,6 +1237,8 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     paintTitle();
     paintBatch();
     results.hidden = false;
+    const fragenTreffer = document.querySelector('#berater .berater-results');
+    if (fragenTreffer) fragenTreffer.hidden = true;
     results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -1636,6 +1638,8 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   function zeigen() {
     const liste = treffer();
     ergebnis.hidden = false;
+    const sucheTreffer = document.getElementById('brandFinderResults');
+    if (sucheTreffer) sucheTreffer.hidden = true;
     raster.innerHTML = '';
     liste.slice(0, gezeigt).forEach((d) => raster.appendChild(karte(d)));
 

@@ -4383,6 +4383,96 @@ html[dir="rtl"] .berater-back { direction: rtl; }
   .berater-options--wide { grid-template-columns: 1fr; }
   .berater-rail-step em { display: none; }
 }
+
+/* ── BERATER: DIE BEIDEN WEGE NEBENEINANDER ──
+   Links die drei Fragen, rechts das Suchfeld. Wer den Namen seines Geraets
+   kennt, tippt ihn und ist sofort da; wer ihn nicht kennt, klickt sich durch.
+   Das Suchfeld stand frueher allein und mittig ueber dem Markenstreifen -
+   dort hat es niemand mit den Fragen in Verbindung gebracht. */
+.berater-raum {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0 26px;
+}
+
+/* Die Trennlinie besteht aus zwei Stuecken mit dem Wort dazwischen. Eine
+   durchgehende Linie mit abdeckendem Wort ginge nicht: die Karte darunter
+   ist durchscheinend, der Deckel waere als heller Fleck zu sehen. */
+.berater-oder {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 28px;
+  padding-top: 8px;
+}
+.berater-oder::before,
+.berater-oder::after {
+  content: '';
+  flex: 1 1 auto;
+  width: 1px;
+  min-height: 16px;
+  background: rgba(var(--accent-rgb), 0.22);
+}
+.berater-oder span {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Die Karte reicht ueber die ganze Hoehe der Fragen und haelt ihren
+   Inhalt in der Mitte: sonst klebt ein kleines Feld oben und darunter
+   steht eine halbe Bildschirmhoehe leer. */
+.berater-suche {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 18px 20px;
+  border-radius: 16px;
+  background: rgba(var(--surface-rgb), 0.5);
+  border: 1px solid rgba(var(--accent-rgb), 0.16);
+}
+.berater-suche-titel {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+/* Im Markenstreifen hatte das Feld eine eigene Breite und stand mittig;
+   in seiner Spalte braucht es beides nicht mehr. */
+.berater-suche .brand-finder { max-width: none; margin: 0; }
+.berater-suche .catalog-search { margin-top: 0; max-width: none; padding: 10px 15px; }
+.berater-suche .catalog-search input { font-size: 0.85rem; }
+.berater-suche-hinweis {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+/* Beide Trefferlisten liegen jetzt in derselben Karte und sehen gleich aus. */
+.berater .brand-finder-results {
+  margin: 26px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.18);
+}
+
+@media (max-width: 900px) {
+  /* Untereinander. Das kurze Suchfeld kommt zuerst - die acht Zweckknoepfe
+     wuerden es sonst weit unter den Bildschirmrand schieben. */
+  .berater-raum { grid-template-columns: 1fr; gap: 0; }
+  .berater-suche { order: -2; align-self: auto; }
+  .berater-oder { order: -1; flex-direction: row; align-self: auto; margin: 20px 0; padding-top: 0; }
+  .berater-oder::before,
+  .berater-oder::after { width: auto; height: 1px; min-height: 0; }
+}
 /* ── WHATSAPP JE GERAET ──
    Der Kontakt-Knopf fuellte die Karte bisher allein. Beide teilen sich jetzt
    eine Reihe, damit die Karte nicht um eine Knopfhoehe waechst. Das
