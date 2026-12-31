@@ -106,7 +106,7 @@ function buildDeviceIndex() {
       const bild = innen.match(/<img src="([^"]+)"/);
       if (!bild) continue;
       const text = innen.match(/<p(?: data-i18n="([^"]+)")?[^>]*>([\s\S]*?)<\/p>/);
-      const geraet = { n: m[1], b: name, p: file, i: bild[1], g: fach[0], k: fach[1] };
+      const geraet = { n: m[1], b: name, p: file, i: bild[1] };
       // "Auf Anfrage" ist keine Beschreibung, sondern ihr Fehlen.
       if (text && text[1] && text[1] !== 'shared.onRequest') {
         geraet.dk = text[1];
@@ -135,6 +135,27 @@ function writeDeviceIndex(index) {
 // die Seite 593 Geraete von 46 Marken auflistet. Statt sie erneut von Hand
 // einzutragen, schreibt der Build sie bei jedem Lauf aus dem Katalog selbst.
 // Die echten Zahlen sind ohnehin die besseren.
+function syncBeraterZahlen(index) {
+  const proFach = {};
+  const fachVonSeite = Object.fromEntries(index.brands.map((m) => [m.page, m.g]));
+  for (const d of index.devices) {
+    const fach = fachVonSeite[d.p];
+    proFach[fach] = (proFach[fach] || 0) + 1;
+  }
+
+  const datei = 'index.html';
+  const vorher = fs.readFileSync(datei, 'utf8');
+  let text = vorher, fehlen = [];
+  for (const [fach, anzahl] of Object.entries(proFach)) {
+    const muster = new RegExp('(data-value="' + fach + '"[\\s\\S]{0,400}?berater-option-count"[^>]*>)[^<]*(<)');
+    if (!muster.test(text)) { fehlen.push(fach); continue; }
+    text = text.replace(muster, '$1' + anzahl + '$2');
+  }
+  if (text !== vorher) fs.writeFileSync(datei, text);
+  console.log('Berater      :', Object.keys(proFach).length, 'Faecher'
+    + (fehlen.length ? ', ohne Platz im HTML: ' + fehlen.join(', ') : ''));
+}
+
 function syncZahlen(zahl) {
   const stellen = [
     ['index.html', new RegExp('(data-stat-auto="devices">)\\d+(<)'), zahl.devices],
@@ -367,6 +388,7 @@ async function run() {
   const index = buildDeviceIndex();
   buildSitemap(buildDevicePages(index));   // vergibt zugleich jede Geraeteadresse
   writeDeviceIndex(index);
+  syncBeraterZahlen(index);
   syncZahlen({ brands: index.brands.length, devices: index.devices.length });
   buildSpinIndex();
 

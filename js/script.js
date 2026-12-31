@@ -115,8 +115,17 @@ if (statsEl) {
 const tiltSelector = '.product-card, .why-card, .testimonial-card, .btn-primary, .btn-outline, .nav-btn, .form-submit';
 const TILT_STRENGTH = 8;
 
+// Knoepfe sind klein genug, dass man den Zeiger knapp verfehlt. Sie ruecken
+// deshalb ein Stueck auf ihn zu, solange er darueber steht - der Klick
+// fuehlt sich dadurch an, als wuerde er erwartet. Karten bleiben stehen:
+// ein wanderndes Textfeld liest sich schlecht.
+const MAGNET_SELEKTOR = '.btn-primary, .btn-outline, .nav-btn, .form-submit';
+const MAGNET_KRAFT = 0.22;      // Anteil des Abstands zur Mitte
+const MAGNET_GRENZE = 9;        // Pixel, mehr loest den Knopf vom Text ringsum
+
 document.querySelectorAll(tiltSelector).forEach(el => {
   const lift = getComputedStyle(el).getPropertyValue('--tilt-lift').trim() || '0px';
+  const magnetisch = el.matches(MAGNET_SELEKTOR);
   let rafId = null;
   let pendingClientX = 0;
   let pendingClientY = 0;
@@ -128,7 +137,13 @@ document.querySelectorAll(tiltSelector).forEach(el => {
     const rect = el.getBoundingClientRect();
     const x = (pendingClientX - rect.left) / rect.width - 0.5;
     const y = (pendingClientY - rect.top) / rect.height - 0.5;
-    el.style.transform = `perspective(600px) translateY(${lift}) rotateY(${x * TILT_STRENGTH}deg) rotateX(${-y * TILT_STRENGTH}deg)`;
+    let zug = '';
+    if (magnetisch) {
+      const mx = Math.max(-MAGNET_GRENZE, Math.min(MAGNET_GRENZE, x * rect.width * MAGNET_KRAFT));
+      const my = Math.max(-MAGNET_GRENZE, Math.min(MAGNET_GRENZE, y * rect.height * MAGNET_KRAFT));
+      zug = ` translate(${mx.toFixed(1)}px, ${my.toFixed(1)}px)`;
+    }
+    el.style.transform = `perspective(600px) translateY(${lift})${zug} rotateY(${x * TILT_STRENGTH}deg) rotateX(${-y * TILT_STRENGTH}deg)`;
   };
 
   el.addEventListener('mouseenter', () => {
@@ -146,6 +161,17 @@ document.querySelectorAll(tiltSelector).forEach(el => {
 
   el.addEventListener('mouseleave', () => {
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    // Zurueck an den Platz gleiten, nicht springen: die 0.1s von oben
+    // waeren dafuer zu knapp.
+    if (magnetisch) {
+      el.style.transitionDuration = '0.32s';
+      el.style.transitionTimingFunction = 'cubic-bezier(0.22, 1.2, 0.36, 1)';
+      el.style.transform = '';
+      setTimeout(() => {
+        if (!el.matches(':hover')) { el.style.transitionDuration = ''; el.style.transitionTimingFunction = ''; }
+      }, 340);
+      return;
+    }
     el.style.transitionDuration = '';
     el.style.transitionTimingFunction = '';
     el.style.transform = '';
@@ -1504,38 +1530,43 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     return laden;
   }
 
-  // Der Index wiegt rund 70 KB. Er wird erst geholt, wenn der Berater in die
-  // Naehe des Bildschirms kommt - so kostet er beim Seitenstart nichts, steht
-  // aber schon bereit, bevor jemand den ersten Knopf drueckt.
-  if (window.IntersectionObserver) {
-    const beobachter = new IntersectionObserver((eintraege, selbst) => {
-      if (!eintraege.some((e) => e.isIntersecting)) return;
-      selbst.disconnect();
-      ladeIndex().then(() => zaehlerSetzen());
-    }, { rootMargin: '300px 0px' });
-    beobachter.observe(wurzel);
-  } else {
-    ladeIndex().then(() => zaehlerSetzen());
+  // Der Index wiegt rund 110 KB. Geholt wird er erst beim ersten Klick auf
+  // eine Antwort - die Zahlen an den acht Faechern schreibt der Build schon
+  // ins HTML, also sieht man sie auch vorher. Wer den Berater nur
+  // ueberscrollt, laedt gar nichts.
+  let geweckt = false;
+  function wecken() {
+    if (geweckt) return laden || Promise.resolve(index);
+    geweckt = true;
+    wurzel.classList.add('is-loading');
+    return ladeIndex().then((d) => { wurzel.classList.remove('is-loading'); return d; });
   }
 
-  const passt = (d) => (!wahl.g || d.g === wahl.g)
-    && (!wahl.k || wahl.k === 'any' || d.k === wahl.k)
+  const passt = (d) => (!wahl.g || fachVon(d) === wahl.g)
+    && (!wahl.k || wahl.k === 'any' || artVon(d) === wahl.k)
     && (!wahl.p || d.p === wahl.p);
 
   function treffer() { return index ? index.devices.filter(passt) : []; }
 
   // Die Zahl an jeder Antwort ist das Ergebnis, das diese Antwort braechte -
   // deshalb wird sie mit den bisherigen Antworten gerechnet, nicht pauschal.
+  // Das Fach steht an der Marke, nicht an jedem einzelnen Geraet: 593 mal
+  // dasselbe Wort mitzuschicken waere Verschwendung.
+  let fachVonSeite = null, artVonSeite = null;
+  function faecherLesen() {
+    if (fachVonSeite || !index) return;
+    fachVonSeite = new Map(index.brands.map((m) => [m.page, m.g]));
+    artVonSeite = new Map(index.brands.map((m) => [m.page, m.k]));
+  }
+  const fachVon = (d) => fachVonSeite && fachVonSeite.get(d.p);
+  const artVon = (d) => artVonSeite && artVonSeite.get(d.p);
+
   function zaehlerSetzen() {
     if (!index) return;
-    panels[1].querySelectorAll('.berater-option').forEach((b) => {
-      const n = index.devices.filter((d) => d.g === b.dataset.value).length;
-      b.querySelector('.berater-option-count').textContent = n || '';
-      b.disabled = n === 0;
-    });
+    faecherLesen();
     panels[2].querySelectorAll('.berater-option').forEach((b) => {
       const art = b.dataset.value;
-      const n = index.devices.filter((d) => d.g === wahl.g && (art === 'any' || d.k === art)).length;
+      const n = index.devices.filter((d) => fachVon(d) === wahl.g && (art === 'any' || artVon(d) === art)).length;
       b.querySelector('.berater-option-count').textContent = n || '';
       b.disabled = n === 0;
     });
@@ -1544,9 +1575,10 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   function markenSetzen() {
     if (!index) return;
     const zaehler = new Map();
+    faecherLesen();
     index.devices.forEach((d) => {
-      if (d.g !== wahl.g) return;
-      if (wahl.k && wahl.k !== 'any' && d.k !== wahl.k) return;
+      if (fachVon(d) !== wahl.g) return;
+      if (wahl.k && wahl.k !== 'any' && artVon(d) !== wahl.k) return;
       zaehler.set(d.p, (zaehler.get(d.p) || 0) + 1);
     });
 
@@ -1628,9 +1660,11 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       panel.querySelectorAll('.berater-option').forEach((b) => b.classList.remove('is-chosen'));
       option.classList.add('is-chosen');
 
-      if (nr === 1) { wahl.g = option.dataset.value; wahl.k = null; wahl.p = null; zaehlerSetzen(); schritt(2); ergebnis.hidden = true; }
-      else if (nr === 2) { wahl.k = option.dataset.value; wahl.p = null; markenSetzen(); schritt(3); ergebnis.hidden = true; }
-      else { wahl.p = option.dataset.value || null; gezeigt = STAPEL; zeigen(); }
+      wecken().then(() => {
+        if (nr === 1) { wahl.g = option.dataset.value; wahl.k = null; wahl.p = null; zaehlerSetzen(); schritt(2); ergebnis.hidden = true; }
+        else if (nr === 2) { wahl.k = option.dataset.value; wahl.p = null; markenSetzen(); schritt(3); ergebnis.hidden = true; }
+        else { wahl.p = option.dataset.value || null; gezeigt = STAPEL; zeigen(); }
+      });
       return;
     }
 
@@ -1651,7 +1685,6 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       gezeigt = STAPEL;
       ergebnis.hidden = true;
       wurzel.querySelectorAll('.berater-option').forEach((b) => b.classList.remove('is-chosen'));
-      zaehlerSetzen();
       schritt(1);
       wurzel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -1797,6 +1830,168 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     });
     if (fensterKnopf && fensterKnopf.dataset.waName !== undefined) fensterSetzen(fensterKnopf.dataset.waName);
   });
+})();
+
+// ── LUPE UEBER GERAETEFOTOS ───────────────────────────────────
+// Die Fotos stehen auf den Karten 160 Pixel breit, die Dateien dahinter sind
+// oft 700 bis 1200. Alles, was ein Kaeufer eigentlich sehen will - die
+// Beschriftung am Display, der Anschluss auf der Rueckseite - steckt in
+// dieser Reserve. Der Zeiger wird deshalb ueber einem Foto zur Lupe und
+// zeigt den Ausschnitt darunter in doppelter Groesse.
+//
+// Nur mit Maus: auf einem Finger gibt es keinen Zeiger, dort bleibt der
+// Lichtkasten der Weg zum grossen Bild.
+(function () {
+  const AUSWAHL = '.mini-item-card img, .catalog-card-img img, .device-photo img, .details-img-inner img';
+  const GROESSE = 190;        // Durchmesser der Lupe in Pixeln
+  const ZOOM = 2.1;
+  const MINDESTBREITE = 320;  // darunter lohnt die Vergroesserung nicht
+
+  const mitMaus = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 820px)');
+  const bitteRuhig = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (!mitMaus.matches || bitteRuhig.matches) return;
+
+  let lupe = null, aktuell = null, offen = false, x = 0, y = 0, kasten = null;
+
+  function bauen() {
+    if (lupe) return lupe;
+    lupe = document.createElement('div');
+    lupe.className = 'lupe';
+    lupe.setAttribute('aria-hidden', 'true');
+    lupe.style.width = GROESSE + 'px';
+    lupe.style.height = GROESSE + 'px';
+    document.body.appendChild(lupe);
+    return lupe;
+  }
+
+  function taugt(img) {
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    if (img.naturalWidth < MINDESTBREITE) return false;
+    const r = img.getBoundingClientRect();
+    // Lohnt nur, wenn die Datei deutlich mehr hergibt als das, was zu sehen ist.
+    return r.width > 40 && img.naturalWidth > r.width * 1.4;
+  }
+
+  function malen() {
+    offen = false;
+    if (!aktuell || !kasten) return;
+    // Der Punkt unter dem Zeiger bleibt unter dem Zeiger, nur groesser.
+    const px = (x - kasten.left) / kasten.width;
+    const py = (y - kasten.top) / kasten.height;
+    const b = kasten.width * ZOOM;
+    const h = kasten.height * ZOOM;
+    lupe.style.backgroundSize = b + 'px ' + h + 'px';
+    lupe.style.backgroundPosition = (GROESSE / 2 - px * b) + 'px ' + (GROESSE / 2 - py * h) + 'px';
+    lupe.style.transform = 'translate3d(' + (x - GROESSE / 2) + 'px, ' + (y - GROESSE / 2) + 'px, 0)';
+  }
+
+  function bewegen(e) {
+    x = e.clientX; y = e.clientY;
+    if (!offen) { offen = true; requestAnimationFrame(malen); }
+  }
+
+  function schliessen() {
+    if (!aktuell) return;
+    aktuell = null; kasten = null;
+    if (lupe) lupe.classList.remove('visible');
+    document.removeEventListener('pointermove', bewegen);
+  }
+
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const img = e.target.closest ? e.target.closest(AUSWAHL) : null;
+    if (!img) { if (aktuell && !e.target.closest(AUSWAHL)) schliessen(); return; }
+    if (img === aktuell) return;
+    if (!taugt(img)) { schliessen(); return; }
+
+    aktuell = img;
+    kasten = img.getBoundingClientRect();
+    bauen();
+    lupe.style.backgroundImage = 'url("' + (img.currentSrc || img.src).replace(/"/g, '%22') + '")';
+    lupe.classList.add('visible');
+    x = e.clientX; y = e.clientY;
+    malen();
+    document.addEventListener('pointermove', bewegen, { passive: true });
+  }, true);
+
+  document.addEventListener('pointerout', (e) => {
+    if (!aktuell) return;
+    const nach = e.relatedTarget;
+    if (nach && nach.closest && nach.closest(AUSWAHL) === aktuell) return;
+    schliessen();
+  }, true);
+
+  // Beim Scrollen verschiebt sich das Bild unter der Lupe - lieber zumachen,
+  // als einen falschen Ausschnitt zeigen.
+  window.addEventListener('scroll', schliessen, { passive: true });
+  window.addEventListener('resize', schliessen);
+  window.addEventListener('blur', schliessen);
+  // Der Lichtkasten und das Detailfenster legen sich darueber.
+  document.addEventListener('details:open', schliessen);
+})();
+
+// ── MARKENWAND MIT TIEFE ────────────────────────────────────
+// Die Wand neigt sich dorthin, wo der Zeiger steht, als saehe man sie leicht
+// von der Seite. Nur waehrend der Zeiger wirklich darueber ist: sonst traegt
+// die Seite beim Scrollen eine zusaetzliche Ebene mit 46 Kacheln herum.
+(function () {
+  const wand = document.querySelector('.brand-wall');
+  if (!wand) return;
+  const streifen = wand.querySelector('.brand-strip');
+  if (!streifen) return;
+
+  const NEIGUNG = 4.5;        // Grad - mehr, und die Markennamen verziehen sich
+  const grossGenug = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+  const bitteRuhig = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let x = 0, y = 0, offen = false, kasten = null;
+
+  function malen() {
+    offen = false;
+    if (!kasten) kasten = wand.getBoundingClientRect();
+    const nx = (x - kasten.left) / kasten.width - 0.5;
+    const ny = (y - kasten.top) / kasten.height - 0.5;
+    streifen.style.transform = 'rotateY(' + (nx * NEIGUNG).toFixed(2) + 'deg) rotateX('
+      + (-ny * NEIGUNG).toFixed(2) + 'deg)';
+  }
+
+  function bewegen(e) {
+    x = e.clientX; y = e.clientY;
+    if (!offen) { offen = true; requestAnimationFrame(malen); }
+  }
+
+  function an() {
+    kasten = wand.getBoundingClientRect();
+    wand.classList.add('is-tilting');
+    wand.addEventListener('pointermove', bewegen, { passive: true });
+  }
+
+  function aus() {
+    wand.removeEventListener('pointermove', bewegen);
+    wand.classList.remove('is-tilting');
+    streifen.style.transform = '';
+    kasten = null;
+  }
+
+  // Beim Scrollen und bei Groessenaenderung stimmt der gemerkte Kasten nicht mehr.
+  const vergessen = () => { kasten = null; };
+
+  function entscheiden() {
+    aus();
+    wand.removeEventListener('pointerenter', an);
+    wand.removeEventListener('pointerleave', aus);
+    window.removeEventListener('scroll', vergessen);
+    window.removeEventListener('resize', vergessen);
+    if (!grossGenug.matches || bitteRuhig.matches) return;
+    wand.addEventListener('pointerenter', an);
+    wand.addEventListener('pointerleave', aus);
+    window.addEventListener('scroll', vergessen, { passive: true });
+    window.addEventListener('resize', vergessen);
+  }
+
+  entscheiden();
+  grossGenug.addEventListener('change', entscheiden);
+  bitteRuhig.addEventListener('change', entscheiden);
 })();
 
 // ── DAS FOTO FLIEGT MIT ────────────────────────────────────────

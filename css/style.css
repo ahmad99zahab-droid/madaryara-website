@@ -3978,6 +3978,73 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
 
 
 
+/* ── LUPE UEBER GERAETEFOTOS ──────────────────────────────── */
+/* Ein weisser Grund, weil die Geraetefotos freigestellt sind: so wirkt der
+   Ausschnitt wie aus dem Bild herausgeschnitten und nicht aufgeklebt. */
+.lupe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1300;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background-color: #fff;
+  background-repeat: no-repeat;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 14px 38px rgba(5, 8, 20, 0.45), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+  transition: opacity 0.16s ease;
+  will-change: transform, background-position;
+}
+.lupe.visible { opacity: 1; }
+
+/* Der Mauszeiger wird ueber einem Foto zum Fadenkreuz: die Lupe uebernimmt
+   das Zeigen, der Pfeil wuerde nur davorstehen. */
+@media (hover: hover) and (pointer: fine) and (min-width: 820px) {
+  .mini-item-card img,
+  .catalog-card-img img,
+  .device-photo img { cursor: zoom-in; }
+}
+
+/* ── MARKENWAND MIT TIEFE ─────────────────────────────────── */
+/* Die 46 Marken lagen flach nebeneinander wie eine Tapete. Jetzt neigt sich
+   die ganze Wand als ein Stueck mit dem Mauszeiger, und die Kachel unter dem
+   Zeiger tritt aus der Ebene nach vorn.
+
+   Gedreht wird nur ein einziges Element, nicht 46 - der Browser kann die
+   Wand dann als eine fertige Ebene behalten und muss sie nur kippen. Das
+   will-change kommt erst dazu, wenn der Zeiger wirklich darueber ist, und
+   geht danach wieder weg: eine dauerhafte eigene Ebene fuer 46 Kacheln
+   kostet beim Scrollen mehr, als die Drehung je einbringt. */
+.brand-wall {
+  perspective: 1600px;
+  perspective-origin: 50% 42%;
+}
+.brand-wall .brand-strip {
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.brand-wall.is-tilting .brand-strip {
+  transition: none;
+  will-change: transform;
+}
+.brand-wall.is-tilting .brand-tile {
+  transition: transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1), border-color 0.2s ease, box-shadow 0.26s ease;
+}
+.brand-wall.is-tilting .brand-tile:hover {
+  transform: translateZ(46px) translateY(-4px);
+  border-color: rgba(var(--accent-rgb), 0.65);
+  box-shadow: 0 26px 52px rgba(5, 8, 20, 0.45);
+  position: relative;
+  z-index: 2;
+}
+
+/* Auf Touchgeraeten und bei abgeschalteter Bewegung bleibt die Wand flach. */
+@media (prefers-reduced-motion: reduce) {
+  .brand-wall { perspective: none; }
+  .brand-wall .brand-strip { transform: none !important; transition: none; }
+}
+
 /* ── UEBERGAENGE: FOTO UND SEITENWECHSEL ───────────────────────── */
 /* Das fliegende Foto liegt ueber allem, auch ueber dem Detailfenster
    (z-index 1200), und faengt unterwegs keine Klicks ab. */
@@ -3991,7 +4058,15 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
 }
 
 /* Ohne diese Regel blitzt zwischen zwei Seiten kurz Weiss auf. Browser, die
-   sie nicht kennen, laden wie bisher - es geht nichts verloren. */
+   sie nicht kennen, laden wie bisher - es geht nichts verloren.
+
+   Gemessen am 31.12.2026: in Chrome 159 und Edge 159 laeuft es sauber, in
+   Chromium 149 (dem Bau, den Playwright mitbringt) friert die Seite nach dem
+   ersten Seitenwechsel ein - sie zeichnet kein Bild mehr. Das passiert auch
+   auf einer leeren Testseite mit nichts als dieser Regel, liegt also nicht an
+   diesem Stylesheet. Die Pruefskripte laufen deshalb mit KANAL=chrome gegen
+   den echten Browser. Taucht der Fehler bei Besuchern auf, genuegt es, diese
+   eine Zeile zu loeschen. */
 @view-transition { navigation: auto; }
 
 ::view-transition-old(root),
@@ -4164,6 +4239,10 @@ a.btn-details-card { display: block; text-align: center; text-decoration: none; 
 }
 .berater-rail-step.is-active span { background: var(--accent); color: var(--on-accent); }
 .berater-rail-step.is-done span { background: rgba(var(--accent-rgb), 0.3); color: var(--accent); }
+
+/* Waehrend der Index geholt wird (einmal, beim ersten Klick) nehmen die
+   Antworten keine weiteren Klicks an. */
+.berater.is-loading .berater-options { pointer-events: none; opacity: 0.55; }
 
 .berater-question {
   text-align: center;
