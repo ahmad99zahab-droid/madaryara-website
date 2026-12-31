@@ -4743,3 +4743,83 @@ a.brand-finder-device {
 @media (prefers-reduced-motion: reduce) {
   .form-whatsapp:hover { transform: none; }
 }
+
+/* ── 360°-ANSICHT ────────────────────────────────────────────────────────────
+   Nur sichtbar fuer Geraete, zu denen eine Bildserie vorliegt; alle anderen
+   Karten bleiben unveraendert. Die Klasse has-spin setzt das Skript. */
+.mini-item-card.has-spin { position: relative; }
+
+.spin-badge {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(var(--accent-rgb),0.16);
+  border: 1px solid rgba(var(--accent-rgb),0.45);
+  color: var(--accent);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 3px 7px;
+  border-radius: 20px;
+  line-height: 1;
+}
+.catalog-card-img .spin-badge {
+  top: 12px;
+  inset-inline-end: 12px;
+  font-size: 0.66rem;
+  padding: 4px 9px;
+}
+
+/* Die Buehne im Detailfenster. Sie traegt das Ziehen, nicht das Bild selbst,
+   damit auch der weisse Rand um das Geraet mitzieht. */
+.details-img-inner { position: relative; }
+.details-img-inner.is-spin {
+  cursor: grab;
+  touch-action: pan-y;   /* senkrecht bleibt Scrollen, waagerecht dreht */
+}
+.details-img-inner.is-spinning { cursor: grabbing; }
+.details-img-inner.is-spin img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+.details-img-inner.is-spin:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.spin-hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 10px;
+  text-align: center;
+  pointer-events: none;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+}
+.spin-hint::before {
+  content: "⟲";
+  margin-inline-end: 6px;
+}
+
+/* Ladebalken, solange die Bildserie noch unterwegs ist. */
+.spin-load {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(0,0,0,0.08);
+}
+.spin-load span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.15s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin-load span { transition: none; }
+}

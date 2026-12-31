@@ -37,8 +37,64 @@ function buildDeviceIndex() {
   console.log('devices.json :', brands.length, 'Marken,', devices.length, 'Geraete,', out.length, 'bytes');
 }
 
+// Zu ausgewaehlten Geraeten gibt es statt eines einzelnen Fotos eine ganze
+// Bildserie rund um das Geraet: images/spin/<geraet>/01.webp, 02.webp …
+// Diese Liste sagt der Seite, welche Geraete sich drehen lassen. Sie entsteht
+// aus den vorhandenen Ordnern, damit ein neuer Ordner genuegt - niemand muss
+// dafuer HTML anfassen. Der Ordnername ist der Geraetename in Kleinbuchstaben,
+// jedes Zeichen ausser a-z und 0-9 wird zum Bindestrich:
+// "Thermomac FDO Drying Oven" -> images/spin/thermomac-fdo-drying-oven/
+function buildSpinIndex() {
+  const root = path.join('images', 'spin');
+  const sets = {};
+  let skipped = 0;
+
+  if (fs.existsSync(root)) {
+    for (const dir of fs.readdirSync(root).sort()) {
+      const full = path.join(root, dir);
+      if (!fs.statSync(full).isDirectory()) continue;
+
+      // Nach Zahl sortieren, nicht nach Text: sonst kaeme 10 vor 2.
+      const frames = fs.readdirSync(full)
+        .filter((f) => /\.(webp|avif|jpg|jpeg|png)$/i.test(f))
+        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+        .map((f) => 'images/spin/' + dir + '/' + f);
+
+      if (frames.length < 6) {
+        if (frames.length) {
+          console.log('spin.json    :', dir, 'uebersprungen -', frames.length, 'Bilder, noetig sind 6');
+          skipped++;
+        }
+        continue;
+      }
+
+      const set = { frames };
+
+      // Dreht sich das Geraet andersherum als erwartet, genuegt eine
+      // options.json mit { "reverse": true } im selben Ordner.
+      const optFile = path.join(full, 'options.json');
+      if (fs.existsSync(optFile)) {
+        try {
+          if (JSON.parse(fs.readFileSync(optFile, 'utf8')).reverse) set.reverse = true;
+        } catch (err) {
+          console.log('spin.json    :', dir, 'options.json unlesbar -', err.message);
+        }
+      }
+
+      sets[dir] = set;
+    }
+  }
+
+  fs.mkdirSync('data', { recursive: true });
+  const out = JSON.stringify({ sets });
+  fs.writeFileSync(path.join('data', 'spin.json'), out);
+  const names = Object.keys(sets);
+  console.log('spin.json    :', names.length, 'Geraete' + (skipped ? ', ' + skipped + ' unvollstaendig' : '') + ',', out.length, 'bytes');
+}
+
 async function run() {
   buildDeviceIndex();
+  buildSpinIndex();
 
   const css = fs.readFileSync('css/style.css', 'utf8');
   const cssOut = new CleanCSS({}).minify(css);

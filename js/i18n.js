@@ -417,7 +417,7 @@ const translations = {
       available: 'Available'
     },
     product: { datasheet: '📄 Download Datasheet', moreDetails: 'More Details', lessDetails: 'Less Details' },
-    shared: { onRequest: 'On request', protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --", showMore: "Show more devices", searchModel: "Search model number …", searchModelAria: "Search devices of this brand", clearSearchAria: "Clear search", scrollPrev: "Show previous devices", scrollNext: "Show next devices", clearSelection: "Clear selection", privacyNotice: "Privacy notice"},
+    shared: { onRequest: 'On request', protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --", showMore: "Show more devices", searchModel: "Search model number …", searchModelAria: "Search devices of this brand", clearSearchAria: "Clear search", scrollPrev: "Show previous devices", scrollNext: "Show next devices", clearSelection: "Clear selection", privacyNotice: "Privacy notice", spinHint: "Drag to turn the device", spinAria: "Device in 360 degrees – turn it with the arrow keys", spinBadge: "Turns in 360 degrees"},
     cart: {
       fabAria: 'Open cart',
       title: 'Cart',
@@ -1180,7 +1180,7 @@ const translations = {
       available: 'متوفر'
     },
     product: { datasheet: '📄 تنزيل ورقة البيانات', moreDetails: 'مزيد من التفاصيل', lessDetails: 'تفاصيل أقل' },
-    shared: { onRequest: 'عند الطلب', protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --", showMore: "عرض المزيد من الأجهزة", searchModel: "ابحث برقم الموديل …", searchModelAria: "البحث في أجهزة هذه الماركة", clearSearchAria: "مسح البحث", scrollPrev: "عرض الأجهزة السابقة", scrollNext: "عرض الأجهزة التالية", clearSelection: "مسح الاختيار", privacyNotice: "إشعار الخصوصية"},
+    shared: { onRequest: 'عند الطلب', protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --", showMore: "عرض المزيد من الأجهزة", searchModel: "ابحث برقم الموديل …", searchModelAria: "البحث في أجهزة هذه الماركة", clearSearchAria: "مسح البحث", scrollPrev: "عرض الأجهزة السابقة", scrollNext: "عرض الأجهزة التالية", clearSelection: "مسح الاختيار", privacyNotice: "إشعار الخصوصية", spinHint: "اسحب لتدوير الجهاز", spinAria: "الجهاز بزاوية ٣٦٠ درجة – استخدم أسهم لوحة المفاتيح للتدوير", spinBadge: "يدور ٣٦٠ درجة"},
     cart: {
       fabAria: 'فتح سلة التسوق',
       title: 'سلة التسوق',

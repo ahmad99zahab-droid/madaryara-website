@@ -1593,12 +1593,17 @@ function runWhileVisible(canvas, drawFrame) {
     overlay.hidden = false;
     requestAnimationFrame(() => overlay.classList.add('visible'));
     document.body.style.overflow = 'hidden';
+
+    // Sagt der 360°-Ansicht Bescheid, welches Geraet gerade offen ist. Ueber
+    // ein Ereignis, damit dieses Fenster nichts von ihr wissen muss.
+    document.dispatchEvent(new CustomEvent('details:open', { detail: { card } }));
   }
 
   function close() {
     overlay.classList.remove('visible');
     document.body.style.overflow = '';
     setTimeout(() => { overlay.hidden = true; }, 320);
+    document.dispatchEvent(new CustomEvent('details:close'));
   }
 
   // Delegate click on Details buttons
@@ -1611,6 +1616,284 @@ function runWhileVisible(canvas, drawFrame) {
   closeBtn.addEventListener('click', close);
   overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !overlay.hidden) close(); });
+})();
+
+// ── 360°-ANSICHT AUSGEWAEHLTER GERAETE ───────────────────────────────────────
+// Ein einzelnes Foto kann nicht zeigen, was neben oder hinter einem Geraet
+// liegt. Fuer ausgewaehlte Geraete liegt deshalb eine ganze Bildserie bereit
+// (images/spin/<geraet>/01.webp, 02.webp …), die sich beim Ziehen wie eine
+// echte Drehung anfuehlt. Welche Geraete das sind, steht in data/spin.json und
+// entsteht beim Bauen aus den vorhandenen Ordnern: Ein neuer Ordner genuegt,
+// niemand muss dafuer HTML anfassen. Fehlt der Ordner, bleibt es beim
+// statischen Foto - die Seite aendert sich dann an keiner Stelle.
+(function () {
+  const SETS_URL = 'data/spin.json';
+  const PREVIEW_FRAMES = 12;  // Kartenvorschau: ein Dutzend Bilder genuegt
+  const MIN_FRAMES = 6;       // weniger wirkt nicht wie eine Drehung
+  const TURNS = 1.4;          // volle Bildbreite ziehen = 1,4 Umdrehungen
+
+  let setsPromise = null;
+
+  function t(key, fallback) {
+    const v = window.i18n && window.i18n.t ? window.i18n.t(key) : undefined;
+    return v !== undefined ? v : fallback;
+  }
+
+  function slug(text) {
+    return String(text).toLowerCase()
+      .replace(/[\u00ae\u2122]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  // Einmal laden, dann aus dem Speicher: Karten und Detailfenster teilen sich
+  // dieselbe Zusage.
+  function sets() {
+    if (!setsPromise) {
+      setsPromise = fetch(SETS_URL)
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => (data && data.sets) || {})
+        .catch(() => ({}));
+    }
+    return setsPromise;
+  }
+
+  // Der Ordnername steht entweder direkt an der Karte (data-spin) oder ergibt
+  // sich aus dem Geraetenamen.
+  function keyOf(card) {
+    if (!card) return '';
+    if (card.dataset.spin) return card.dataset.spin;
+    if (card.dataset.product) return slug(card.dataset.product);
+    const title = card.querySelector('h3, .item-name');
+    return title ? slug(title.textContent) : '';
+  }
+
+  // Gleichmaessig ueber die volle Drehung verteilte Auswahl, damit die
+  // Kartenvorschau nicht die ganze Serie laedt.
+  function thinOut(frames, max) {
+    if (!max || frames.length <= max) return frames.slice();
+    const step = frames.length / max;
+    const out = [];
+    for (let i = 0; i < max; i++) out.push(frames[Math.round(i * step) % frames.length]);
+    return out;
+  }
+
+  // Alle Bilder vorab in den Cache holen. Erst danach laesst sich fluessig
+  // drehen - ein Bild pro Mausbewegung nachzuladen wuerde ruckeln. Bilder, die
+  // nicht laden, fallen heraus; die Reihenfolge der uebrigen bleibt erhalten.
+  function preload(urls, onProgress) {
+    let done = 0;
+    return Promise.all(urls.map(url => new Promise(resolve => {
+      const im = new Image();
+      const finish = ok => {
+        done++;
+        if (onProgress) onProgress(done, urls.length);
+        resolve(ok ? url : null);
+      };
+      im.onload = () => finish(true);
+      im.onerror = () => finish(false);
+      im.src = url;
+    }))).then(list => list.filter(Boolean));
+  }
+
+  // ── A) Grosse Ansicht im Detailfenster ──────────────────────────────────
+  (function () {
+    const overlay = document.getElementById('detailsOverlay');
+    if (!overlay) return;
+    const stage = overlay.querySelector('.details-img-inner');
+    const img = document.getElementById('detailsImg');
+    if (!stage || !img) return;
+
+    const hint = document.createElement('div');
+    hint.className = 'spin-hint';
+    hint.hidden = true;
+    const load = document.createElement('div');
+    load.className = 'spin-load';
+    load.hidden = true;
+    load.appendChild(document.createElement('span'));
+    stage.appendChild(load);
+    stage.appendChild(hint);
+
+    let frames = [];
+    let index = 0;
+    let reverse = false;
+    let dragging = false;
+    let startX = 0;
+    let startIndex = 0;
+    let token = 0;
+
+    // Jeder Aufruf macht laufende Ladevorgaenge ungueltig: Wer schnell zwei
+    // Geraete oeffnet, soll nicht die Bilder des ersten zu sehen bekommen.
+    function reset() {
+      token++;
+      frames = [];
+      index = 0;
+      dragging = false;
+      stage.classList.remove('is-spin', 'is-spinning');
+      stage.removeAttribute('tabindex');
+      stage.removeAttribute('role');
+      stage.removeAttribute('aria-label');
+      hint.hidden = true;
+      load.hidden = true;
+    }
+
+    function show(i) {
+      const n = frames.length;
+      if (!n) return;
+      index = ((i % n) + n) % n;
+      img.src = frames[reverse ? n - 1 - index : index];
+    }
+
+    function describe() {
+      hint.textContent = t('shared.spinHint', 'Drag to turn the device');
+      stage.setAttribute('aria-label', t('shared.spinAria', 'Device in 360 degrees – turn it with the arrow keys'));
+    }
+
+    async function start(card) {
+      reset();
+      const key = keyOf(card);
+      if (!key) return;
+      const mine = token;
+
+      const all = await sets();
+      if (mine !== token) return;
+      const set = all[key];
+      if (!set || !set.frames || set.frames.length < MIN_FRAMES) return;
+
+      const meter = load.firstChild;
+      meter.style.width = '0%';
+      load.hidden = false;
+      const urls = await preload(set.frames, (ready, total) => {
+        if (mine === token) meter.style.width = Math.round(ready / total * 100) + '%';
+      });
+      if (mine !== token) return;
+      load.hidden = true;
+      if (urls.length < MIN_FRAMES) return;
+
+      frames = urls;
+      reverse = !!set.reverse;
+      stage.classList.add('is-spin');
+      stage.tabIndex = 0;
+      stage.setAttribute('role', 'img');
+      describe();
+      hint.hidden = false;
+      show(0);
+    }
+
+    stage.addEventListener('pointerdown', e => {
+      if (!frames.length) return;
+      dragging = true;
+      startX = e.clientX;
+      startIndex = index;
+      stage.classList.add('is-spinning');
+      hint.hidden = true;
+      if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+
+    stage.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const width = stage.clientWidth || 1;
+      show(startIndex + Math.round((e.clientX - startX) / width * frames.length * TURNS));
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('is-spinning');
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    stage.addEventListener('keydown', e => {
+      if (!frames.length) return;
+      if (e.key === 'ArrowRight') { show(index + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { show(index - 1); e.preventDefault(); }
+      else if (e.key === 'Home') { show(0); e.preventDefault(); }
+    });
+
+    document.addEventListener('details:open', e => { start(e.detail && e.detail.card); });
+    document.addEventListener('details:close', reset);
+    document.addEventListener('i18n:change', () => { if (frames.length) describe(); });
+  })();
+
+  // ── B) Vorschau auf der Karte: mit der Maus durchs Bild fahren ──────────
+  (function () {
+    const cards = document.querySelectorAll('.mini-item-card, .catalog-card');
+    if (!cards.length) return;
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    function mark(card, set) {
+      const img = card.querySelector('img');
+      if (!img) return;
+      card.classList.add('has-spin');
+
+      // Ein kleines Zeichen, damit niemand raten muss, welches Geraet sich
+      // drehen laesst.
+      const host = card.classList.contains('catalog-card')
+        ? card.querySelector('.catalog-card-img')
+        : card;
+      if (host && !host.querySelector('.spin-badge')) {
+        const badge = document.createElement('span');
+        badge.className = 'spin-badge';
+        badge.textContent = '360°';
+        badge.title = t('shared.spinBadge', 'Turns in 360 degrees');
+        host.appendChild(badge);
+      }
+
+      // Am Finger gibt es kein "Darueberfahren"; dort fuehrt der Weg ueber das
+      // Detailfenster, und die Karte laedt nichts nach.
+      if (!fine.matches) return;
+
+      const still = img.getAttribute('src');
+      let frames = null;
+      let busy = false;
+      let timer = 0;
+
+      img.addEventListener('pointerenter', () => {
+        if (frames || busy) return;
+        // Kurz warten: Wer nur mit der Maus ueber das Raster fegt, soll nicht
+        // fuer jedes Geraet eine Bildserie herunterladen.
+        timer = setTimeout(() => {
+          busy = true;
+          preload(thinOut(set.frames, PREVIEW_FRAMES)).then(urls => {
+            busy = false;
+            if (urls.length >= MIN_FRAMES) frames = urls;
+          });
+        }, 150);
+      });
+
+      img.addEventListener('pointermove', e => {
+        if (!frames) return;
+        const box = img.getBoundingClientRect();
+        const share = Math.min(1, Math.max(0, (e.clientX - box.left) / (box.width || 1)));
+        const n = frames.length;
+        const i = Math.min(n - 1, Math.floor(share * n));
+        img.src = frames[set.reverse ? n - 1 - i : i];
+      });
+
+      img.addEventListener('pointerleave', () => {
+        clearTimeout(timer);
+        if (frames) img.src = still;
+      });
+    }
+
+    // Erst wenn die Seite zur Ruhe gekommen ist: Die Liste ist winzig, aber sie
+    // hat es nicht eilig. Mit Frist, denn auf der Startseite laufen zwei
+    // Zeichenflaechen dauerhaft - auf echte Ruhe koennte man dort lange warten.
+    const later = window.requestIdleCallback
+      ? fn => window.requestIdleCallback(fn, { timeout: 1500 })
+      : fn => setTimeout(fn, 1200);
+    later(() => {
+      sets().then(all => {
+        if (!Object.keys(all).length) return;
+        cards.forEach(card => {
+          const set = all[keyOf(card)];
+          if (set && set.frames && set.frames.length >= MIN_FRAMES) mark(card, set);
+        });
+      });
+    });
+  })();
 })();
 
 // ── PRODUCT PRE-SELECTION FOR CONTACT FORM ───────────────────────────────────
