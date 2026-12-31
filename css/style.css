@@ -117,6 +117,9 @@ body {
   height: 62vw;
   border-radius: 50%;
   filter: blur(90px);
+  /* Kein will-change: Eine eigene Ebene halbiert zwar die Rechenlast im
+     Leerlauf, kostet beim Scrollen aber das Vielfache - 100 ms je Bild statt
+     17 ms, gemessen. Ruhiges Scrollen geht vor. */
   opacity: 0.45;
   transition: opacity 0.4s;
 }
@@ -143,13 +146,13 @@ html[data-theme="light"] .bg-water::after {
 }
 
 @keyframes waterDrift1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(8vw, 10vh) scale(1.15); }
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(8vw, 10vh); }
 }
 
 @keyframes waterDrift2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-9vw, -7vh) scale(1.1); }
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-9vw, -7vh); }
 }
 
 /* ── CURSOR GLOW (whole page) ── */
@@ -161,7 +164,11 @@ html[data-theme="light"] .bg-water::after {
   height: 460px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(var(--accent-rgb),0.28), transparent 70%);
+  /* Das Skript setzt die Stelle ueber transform, nicht ueber left/top: So
+     verschiebt der Browser nur eine fertige Ebene, statt bei jeder
+     Mausbewegung Platz und Bild neu zu berechnen. */
   transform: translate(-50%, -50%);
+  will-change: transform;
   filter: blur(25px);
   opacity: 0;
   transition: opacity 0.5s;
@@ -281,7 +288,9 @@ html[data-theme="light"] .cursor-glow {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, var(--accent), var(--accent2));
-  transition: width 0.1s linear;
+  /* Kein Uebergang: Die Breite wird ohnehin zu jedem Bild neu gesetzt, ein
+     Uebergang liesse zusaetzlich bei jedem Scrollen eine Layout-Animation
+     anlaufen. */
 }
 
 /* ── NAVIGATION ── */
@@ -610,7 +619,11 @@ nav ul a.active { color: var(--accent); }
   height: 460px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(var(--accent-rgb),0.3), transparent 70%);
+  /* Das Skript setzt die Stelle ueber transform, nicht ueber left/top: So
+     verschiebt der Browser nur eine fertige Ebene, statt bei jeder
+     Mausbewegung Platz und Bild neu zu berechnen. */
   transform: translate(-50%, -50%);
+  will-change: transform;
   filter: blur(25px);
   opacity: 0;
   transition: opacity 0.5s;
@@ -1051,10 +1064,10 @@ section { padding: 90px 48px; max-width: 1200px; margin: 0 auto; }
 .section-title span {
   background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent));
   background-size: 200% auto;
+  background-position: 25% center;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: shimmerText 6s linear infinite;
 }
 
 .section-sub {
@@ -4331,12 +4344,12 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
 }
 
 @keyframes blob-morph {
-  0%   { transform: translate(0,   0)   scale(1)    rotate(0deg);   border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%; }
-  20%  { transform: translate(20px,-30px) scale(1.08) rotate(5deg);  border-radius: 40% 60% 45% 55% / 60% 40% 55% 45%; }
-  40%  { transform: translate(-15px,20px) scale(0.94) rotate(-8deg); border-radius: 55% 45% 60% 40% / 45% 55% 50% 50%; }
-  60%  { transform: translate(30px, 10px) scale(1.06) rotate(12deg); border-radius: 45% 55% 40% 60% / 55% 45% 60% 40%; }
-  80%  { transform: translate(-10px,-20px) scale(1.02) rotate(-4deg); border-radius: 50% 50% 45% 55% / 40% 60% 45% 55%; }
-  100% { transform: translate(0,   0)   scale(1)    rotate(0deg);   border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%; }
+  0%   { transform: translate(0,   0)     scale(1)    rotate(0deg); }
+  20%  { transform: translate(20px,-30px) scale(1.08) rotate(5deg); }
+  40%  { transform: translate(-15px,20px) scale(0.94) rotate(-8deg); }
+  60%  { transform: translate(30px, 10px) scale(1.06) rotate(12deg); }
+  80%  { transform: translate(-10px,-20px) scale(1.02) rotate(-4deg); }
+  100% { transform: translate(0,   0)     scale(1)    rotate(0deg); }
 }
 
 
@@ -4822,4 +4835,16 @@ a.brand-finder-device {
 }
 @media (prefers-reduced-motion: reduce) {
   .spin-load span { transition: none; }
+}
+
+/* ── RUHE AUSSERHALB DES BILDES ──────────────────────────────────────────────
+   Die Startseite laesst rund 130 Elemente dauerhaft animieren: Blasen, Punkte
+   auf der Weltkarte, Laborgrafik, Farbflecken. Jedes davon kostet in jedem
+   Bild Stilberechnung und Malzeit, auch wenn es weit ausserhalb des
+   Bildschirms liegt - und genau das machte das Scrollen zaeh. Das Skript
+   haengt diese Klasse an, sobald ein Element den Blickbereich verlaesst. */
+.anim-rest,
+.anim-rest::before,
+.anim-rest::after {
+  animation-play-state: paused !important;
 }

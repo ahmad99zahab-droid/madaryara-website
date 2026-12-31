@@ -5,19 +5,37 @@ const cursorGlow = document.querySelector('.cursor-glow');
 const heroEl = document.querySelector('.hero');
 const heroGlow = document.querySelector('.hero-glow');
 
+// Eine Maus meldet bis zu 125 Bewegungen je Sekunde, der Bildschirm zeigt 60
+// Bilder. Gemalt wird deshalb hoechstens einmal pro Bild. Die Masse der
+// Hero-Flaeche wird gemerkt und nur verworfen, wenn sie sich aendern kann -
+// sie bei jeder Bewegung neu zu messen zwang den Browser jedes Mal zu einem
+// vollstaendigen Neuberechnen des Layouts.
+let glowX = 0, glowY = 0, glowQueued = false, heroBox = null;
+
 function moveGlow(clientX, clientY) {
+  glowX = clientX;
+  glowY = clientY;
+  if (!glowQueued) {
+    glowQueued = true;
+    requestAnimationFrame(paintGlow);
+  }
+}
+
+function paintGlow() {
+  glowQueued = false;
+
   if (cursorGlow) {
-    cursorGlow.style.left = `${clientX}px`;
-    cursorGlow.style.top = `${clientY}px`;
+    cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
     cursorGlow.classList.add('visible');
   }
 
   if (heroEl && heroGlow) {
-    const rect = heroEl.getBoundingClientRect();
-    const insideHero = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+    if (!heroBox) heroBox = heroEl.getBoundingClientRect();
+    const rect = heroBox;
+    const insideHero = glowX >= rect.left && glowX <= rect.right && glowY >= rect.top && glowY <= rect.bottom;
     if (insideHero) {
-      heroGlow.style.left = `${clientX - rect.left}px`;
-      heroGlow.style.top = `${clientY - rect.top}px`;
+      heroGlow.style.transform =
+        `translate3d(${glowX - rect.left}px, ${glowY - rect.top}px, 0) translate(-50%, -50%)`;
       heroGlow.classList.add('visible');
     } else {
       heroGlow.classList.remove('visible');
@@ -31,7 +49,13 @@ function hideGlow() {
 }
 
 if (cursorGlow || heroGlow) {
-  document.addEventListener('mousemove', e => moveGlow(e.clientX, e.clientY));
+  // Beim Scrollen und bei Groessenaenderungen wandert die Hero-Flaeche, das
+  // gemerkte Mass ist dann hinfaellig.
+  const forgetHeroBox = () => { heroBox = null; };
+  window.addEventListener('scroll', forgetHeroBox, { passive: true });
+  window.addEventListener('resize', forgetHeroBox);
+
+  document.addEventListener('mousemove', e => moveGlow(e.clientX, e.clientY), { passive: true });
   document.addEventListener('mouseleave', hideGlow);
 
   document.addEventListener('touchstart', moveGlowToTouch, { passive: true });
@@ -49,10 +73,13 @@ if (cursorGlow || heroGlow) {
 function animateCount(el, target, suffix, duration = 1200) {
   const start = performance.now();
   function step(now) {
-    const progress = Math.min((now - start) / duration, 1);
+    // Der erste Zeitstempel kann minimal vor dem Start liegen; ohne die untere
+    // Schranke zaehlte die Zahl fuer einen Moment ins Minus.
+    const progress = Math.min(Math.max((now - start) / duration, 0), 1);
     const eased = 1 - Math.pow(1 - progress, 3);
     el.textContent = Math.round(eased * target) + suffix;
     if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = target + suffix;
   }
   requestAnimationFrame(step);
 }
@@ -60,18 +87,24 @@ function animateCount(el, target, suffix, duration = 1200) {
 const statsEl = document.querySelector('.stats');
 
 if (statsEl) {
+  // Die Zahlen zaehlen von 0 hoch, sobald der Streifen zu sehen ist. Lief das
+  // zweimal an, las der zweite Lauf die bereits auf 0 gesetzte Zahl als Ziel
+  // und zaehlte von 0 auf 0 - der Besucher sah dann dauerhaft "0+ exportierte
+  // Geraete". Deshalb merkt sich jede Zahl, dass sie schon gelaufen ist, und
+  // der Beobachter wird abgeschaltet, bevor gezaehlt wird.
   const statObserver = new IntersectionObserver((entries, obs) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.querySelectorAll('.stat-num').forEach(el => {
-        const match = el.textContent.trim().match(/^(\d+)(.*)$/);
-        if (!match) return;
-        const target = parseInt(match[1], 10);
-        const suffix = match[2];
-        el.textContent = `0${suffix}`;
-        animateCount(el, target, suffix);
-      });
-      obs.disconnect();
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    obs.disconnect();
+
+    statsEl.querySelectorAll('.stat-num').forEach(el => {
+      if (el.dataset.counted) return;
+      const match = el.textContent.trim().match(/^(\d+)(.*)$/);
+      if (!match) return;
+      el.dataset.counted = '1';
+      const target = parseInt(match[1], 10);
+      const suffix = match[2];
+      el.textContent = `0${suffix}`;
+      animateCount(el, target, suffix);
     });
   }, { threshold: 0.4 });
 
@@ -294,13 +327,35 @@ revealElements.forEach(el => {
 // whole animation and a long grid looked empty for over a second at a time.
 // The small bottom margin starts a card just before it is scrolled to, so the
 // animation is actually seen without a card ever sitting blank in view.
+// Ein Beobachter meldet nur, was er in einem fertig gezeichneten Bild sieht.
+// Wird schnell gescrollt - oder ist der Rechner einen Moment beschaeftigt -,
+// liegen zwischen zwei Meldungen schon mal ueber tausend Pixel, und alles, was
+// in dieser Luecke vorbeizog, waere nie eingeblendet worden: Auf der
+// Startseite blieben so bis zu 96 Stellen dauerhaft durchsichtig, also leer.
+// Deshalb wird mit jedem Treffer auch alles nachgeholt, was im Dokument davor
+// steht - was weiter oben steht, hat der Besucher bereits passiert.
+const revealPlatz = new Map();
+revealElements.forEach((el, i) => revealPlatz.set(el, i));
+let revealBisHier = -1;
+
 if ('IntersectionObserver' in window) {
   const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('visible');
-      observer.unobserve(entry.target);
-    });
+    let bis = -1;
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const platz = revealPlatz.get(entry.target);
+      if (platz > bis) bis = platz;
+    }
+    if (bis < 0) return;
+
+    for (let i = revealBisHier + 1; i <= bis; i++) {
+      const el = revealElements[i];
+      if (!el.classList.contains('visible')) {
+        el.classList.add('visible');
+        observer.unobserve(el);
+      }
+    }
+    if (bis > revealBisHier) revealBisHier = bis;
   }, { threshold: 0.05, rootMargin: '0px 0px 80px 0px' });
 
   revealElements.forEach(el => revealObserver.observe(el));
@@ -313,11 +368,6 @@ if ('IntersectionObserver' in window) {
 // Back to top button
 const backToTop = document.querySelector('.back-to-top');
 
-function toggleBackToTop() {
-  if (!backToTop) return;
-  backToTop.classList.toggle('visible', window.scrollY > 500);
-}
-
 if (backToTop) {
   backToTop.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -327,17 +377,40 @@ if (backToTop) {
 // Navbar scrolled state
 const nav = document.querySelector('nav');
 const scrollProgressBar = document.querySelector('.scroll-progress-bar');
-const onScroll = () => {
-  if (nav) nav.classList.toggle('scrolled', window.scrollY > 20);
-  toggleBackToTop();
+// Auch hier: einmal pro Bild statt einmal pro Scroll-Ereignis. Die Hoehe des
+// Dokuments wird gemerkt und nur zweimal je Sekunde nachgemessen - sie zu
+// lesen kostet ein vollstaendiges Layout, sie aendert sich aber nur, wenn
+// Inhalt dazukommt (Bilder, "Mehr anzeigen", Suchtreffer).
+let scrollQueued = false, scrollSpanne = 0, zuletztGemessen = -1e9;
+
+function messeSpanne() {
+  scrollSpanne = document.documentElement.scrollHeight - window.innerHeight;
+}
+
+function paintScroll(now) {
+  scrollQueued = false;
+  if (now - zuletztGemessen > 500) {
+    messeSpanne();
+    zuletztGemessen = now;
+  }
+  const y = window.scrollY;
+  if (nav) nav.classList.toggle('scrolled', y > 20);
+  if (backToTop) backToTop.classList.toggle('visible', y > 500);
   if (scrollProgressBar) {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+    const pct = scrollSpanne > 0 ? (y / scrollSpanne) * 100 : 0;
     scrollProgressBar.style.width = `${pct}%`;
   }
+}
+
+const onScroll = () => {
+  if (!scrollQueued) {
+    scrollQueued = true;
+    requestAnimationFrame(paintScroll);
+  }
 };
-window.addEventListener('scroll', onScroll);
-onScroll();
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', () => { zuletztGemessen = -1e9; onScroll(); });
+paintScroll(performance.now());
 
 // Mobile menu toggle
 const navToggle = document.querySelector('.nav-toggle');
@@ -545,7 +618,8 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
 
   const lightbox = document.createElement('div');
   lightbox.className = 'lightbox';
-  lightbox.innerHTML = '<button class="lightbox-close" type="button" aria-label="Schließen">&times;</button><img class="lightbox-img" alt="" />';
+  const zu = (window.i18n && window.i18n.t && window.i18n.t('shared.close')) || 'Close';
+  lightbox.innerHTML = '<button class="lightbox-close" type="button" aria-label="' + zu + '">&times;</button><img class="lightbox-img" alt="" />';
   document.body.appendChild(lightbox);
   const lightboxImg = lightbox.querySelector('.lightbox-img');
 
@@ -561,7 +635,13 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
 
   targets.forEach(img => {
     img.classList.add('is-zoomable');
-    img.addEventListener('click', () => openLightbox(img.currentSrc || img.src, img.alt));
+    img.addEventListener('click', () => openLightbox(img.dataset.stillSrc || img.currentSrc || img.src, img.alt));
+  });
+
+  document.addEventListener('i18n:change', () => {
+    const b = lightbox.querySelector('.lightbox-close');
+    const wort = window.i18n && window.i18n.t ? window.i18n.t('shared.close') : null;
+    if (b && wort) b.setAttribute('aria-label', wort);
   });
 
   lightbox.addEventListener('click', e => {
@@ -1381,6 +1461,43 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   document.addEventListener('i18n:change', build);
 })();
 
+// ── RUHE FUER ANIMATIONEN AUSSERHALB DES BILDES ──────────────────────────────
+// Rund 130 Elemente der Startseite animieren ohne Ende: Blasen, Punkte auf der
+// Weltkarte, die Laborgrafik, Farbflecken. Der Browser rechnet und malt sie
+// auch dann in jedem Bild, wenn sie weit ausserhalb des Bildschirms liegen -
+// das war der Hauptgrund, warum das Scrollen stockte. Hier bekommt jedes
+// solche Element eine Klasse, sobald es den Blickbereich verlaesst, und die
+// Animation haelt an der Stelle an, an der sie gerade steht.
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+
+  function suchen() {
+    const treffer = [];
+    for (const el of document.querySelectorAll('body *')) {
+      for (const teil of ['', '::before', '::after']) {
+        const stil = getComputedStyle(el, teil || undefined);
+        const name = stil.animationName;
+        if (!name || name === 'none') continue;
+        if (!stil.animationIterationCount.split(', ').some(v => v === 'infinite')) continue;
+        treffer.push(el);
+        break;
+      }
+    }
+    if (!treffer.length) return;
+
+    // Ein wenig Vorlauf, damit nichts erst mitten im Bild anspringt.
+    const beobachter = new IntersectionObserver(eintraege => {
+      for (const e of eintraege) e.target.classList.toggle('anim-rest', !e.isIntersecting);
+    }, { rootMargin: '200px 0px' });
+    treffer.forEach(el => beobachter.observe(el));
+  }
+
+  // Die Suche geht einmal ueber alle Elemente der Seite. Das hat Zeit bis
+  // nach dem Laden.
+  if (window.requestIdleCallback) window.requestIdleCallback(suchen, { timeout: 2500 });
+  else setTimeout(suchen, 900);
+})();
+
 // ── CANVAS VISIBILITY GATE ──
 // Hero canvases drew continuously for the whole visit, including while the
 // visitor was far down the page or the tab was hidden. This keeps a loop
@@ -1388,11 +1505,16 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
 function runWhileVisible(canvas, drawFrame) {
   let rafId = null;
   let onScreen = false;
+  let zuletzt = 0;
+  const ABSTAND = 1000 / 30;   // 30 Bilder je Sekunde reichen fuer Teilchen
 
-  function frame() {
+  function frame(jetzt) {
     rafId = null;
     if (!onScreen || document.hidden) return;
-    drawFrame();
+    if (jetzt - zuletzt >= ABSTAND) {
+      zuletzt = jetzt;
+      drawFrame();
+    }
     rafId = requestAnimationFrame(frame);
   }
   function start() { if (rafId === null && onScreen && !document.hidden) rafId = requestAnimationFrame(frame); }
@@ -1520,42 +1642,12 @@ function runWhileVisible(canvas, drawFrame) {
   setTimeout(type, 800);
 })();
 
-// ── 3. ENHANCED STATS COUNTER (spring easing + number formatting) ──
-(function () {
-  const statsEl = document.querySelector('.stats');
-  if (!statsEl || statsEl.dataset.enhancedRan) return;
-  statsEl.dataset.enhancedRan = '1';
-
-  function easeOutElastic(t) {
-    const c4 = (2 * Math.PI) / 4;
-    return t === 0 ? 0 : t === 1 ? 1
-      : Math.pow(2, -9 * t) * Math.sin((t * 9 - 0.75) * c4) + 1;
-  }
-
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.querySelectorAll('.stat-num').forEach(el => {
-        const match = el.textContent.trim().match(/^(\d+)(.*)/);
-        if (!match) return;
-        const target = parseInt(match[1]);
-        const suffix = match[2];
-        const duration = 1800;
-        const start = performance.now();
-        function step(now) {
-          const t = Math.min((now - start) / duration, 1);
-          const val = Math.round(easeOutElastic(t) * target);
-          el.textContent = (val > 999 ? val.toLocaleString() : val) + suffix;
-          if (t < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      });
-      observer.disconnect();
-    });
-  }, { threshold: 0.4 });
-
-  observer.observe(statsEl);
-})();
+// Hier stand ein zweiter Zaehler fuer denselben Zahlenstreifen. Beide liefen
+// los, sobald der Streifen zu sehen war: Der erste setzte die Zahl auf 0 und
+// zaehlte hoch, der zweite las diese 0 als sein Ziel und zaehlte 1,8 Sekunden
+// lang von 0 auf 0 - und behielt das letzte Wort. Besucher sahen deshalb
+// meistens "0+ exportierte Geraete", "0 Laender", "0% zertifiziert".
+// Der Zaehler steht jetzt nur noch einmal, ganz oben in dieser Datei.
 
 // ── DETAILS MODAL ────────────────────────────────────────────────────────────
 (function () {
@@ -1846,6 +1938,7 @@ function runWhileVisible(canvas, drawFrame) {
       if (!fine.matches) return;
 
       const still = img.getAttribute('src');
+      img.dataset.stillSrc = still;   // damit die Lupe nicht ein Drehbild zeigt
       let frames = null;
       let busy = false;
       let timer = 0;
