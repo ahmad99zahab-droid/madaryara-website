@@ -430,7 +430,10 @@ if (contactForm) {
       const firstName = contactForm.querySelector('[name="firstName"]').value.trim();
       const lastName = contactForm.querySelector('[name="lastName"]').value.trim();
       const email = contactForm.querySelector('[name="email"]').value.trim();
-      const interest = (contactForm.querySelector('[name="interest"]') || {}).value || '';
+      // Das Auswahlfeld heisst "product"; hier stand "interest", ein Name, den
+      // das Formular nicht kennt - das ausgewaehlte Geraet fehlte damit in
+      // jeder Mail, obwohl der Besucher es ausgesucht hatte.
+      const interest = (contactForm.querySelector('[name="product"]') || {}).value || '';
       const message = contactForm.querySelector('[name="message"]').value.trim();
       const subject = encodeURIComponent(`Nachricht über die Website${interest ? ' – ' + interest : ''}`);
       const body = encodeURIComponent(`Name: ${firstName} ${lastName}\nE-Mail: ${email}\nProdukt/Interesse: ${interest}\n\n${message}`);
@@ -1334,6 +1337,48 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   decide();
   canTilt.addEventListener('change', decide);
   stillPlease.addEventListener('change', decide);
+})();
+
+// ── WHATSAPP AUS DEM FORMULAR ──
+// Wer das Formular sieht, hat sich schon entschieden zu schreiben - nur
+// vielleicht nicht per Mail. Der Knopf daneben nimmt mit, was bereits
+// eingetippt wurde, damit niemand es zweimal schreibt.
+//
+// Der href wird bei jeder Aenderung neu gesetzt, nicht erst beim Klick: so
+// stimmt auch, was beim Kopieren des Links oder beim Oeffnen in einem neuen
+// Tab herauskommt. Ohne Skript bleibt der Link im HTML und fuehrt immer noch
+// zur richtigen Nummer, nur ohne vorformulierten Text.
+(function () {
+  const link = document.getElementById('formWhatsapp');
+  if (!link) return;
+  const form = link.closest('.contact-form');
+  if (!form) return;
+
+  const base = link.getAttribute('href');
+  const val = sel => {
+    const el = form.querySelector(sel);
+    return el && el.value ? el.value.trim() : '';
+  };
+  const t = (key, fallback) => {
+    const v = window.i18n && window.i18n.t ? window.i18n.t(key) : undefined;
+    return v !== undefined ? v : fallback;
+  };
+
+  function build() {
+    const name = [val('[name="firstName"]'), val('[name="lastName"]')].filter(Boolean).join(' ');
+    const device = val('[name="product"]');
+    const message = val('[name="message"]');
+    const text = t('form.whatsappText', 'Hello Madar Yara,{name}{device}{message}')
+      .replace('{name}', name ? t('form.whatsappName', ' this is {n}.').replace('{n}', name) : '')
+      .replace('{device}', device ? t('form.whatsappDevice', ' I am interested in: {d}.').replace('{d}', device) : '')
+      .replace('{message}', message ? '\n\n' + message : '');
+    link.setAttribute('href', base + '?text=' + encodeURIComponent(text));
+  }
+
+  build();
+  form.addEventListener('input', build);
+  form.addEventListener('change', build);
+  document.addEventListener('i18n:change', build);
 })();
 
 // ── CANVAS VISIBILITY GATE ──

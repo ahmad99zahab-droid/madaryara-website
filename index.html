@@ -2833,7 +2833,20 @@
             <span data-i18n-html="form.consent">Ich habe die <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen und akzeptiere sie. *</span>
           </label>
         </div>
-        <button class="form-submit" data-i18n="form.submit">Nachricht absenden →</button>
+        <div class="form-actions">
+          <button class="form-submit" data-i18n="form.submit">Nachricht absenden →</button>
+          <!-- Die Nummer steht im href, damit der Link auch ohne Skript
+               funktioniert und sich kopieren laesst; das Skript haengt nur
+               den vorformulierten Text an. -->
+          <a class="form-whatsapp" id="formWhatsapp"
+             href="https://wa.me/963988443962"
+             target="_blank" rel="noopener"
+             aria-label="Write to us on WhatsApp" data-i18n-aria="form.whatsappAria">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.28.17-1.41-.07-.13-.27-.2-.57-.35z"/><path d="M12.04 2.5c-5.23 0-9.48 4.25-9.48 9.48 0 1.67.44 3.3 1.27 4.74L2.5 21.5l4.92-1.29a9.44 9.44 0 0 0 4.62 1.18h.004c5.22 0 9.47-4.25 9.47-9.48 0-2.53-.99-4.91-2.78-6.7a9.4 9.4 0 0 0-6.69-2.71zm0 17.37h-.004a7.87 7.87 0 0 1-4.01-1.1l-.29-.17-2.92.77.78-2.85-.19-.3a7.84 7.84 0 0 1-1.2-4.19c0-4.34 3.53-7.87 7.88-7.87 2.1 0 4.08.82 5.56 2.31a7.82 7.82 0 0 1 2.3 5.57c0 4.34-3.53 7.87-7.87 7.87z"/></svg>
+            <span data-i18n="form.whatsapp">WhatsApp</span>
+          </a>
+        </div>
+        <p class="form-whatsapp-note" data-i18n="form.whatsappNote">Prefer WhatsApp? One tap and your message is ready.</p>
         <p class="form-success" data-i18n="form.success">Ihr E-Mail-Programm öffnet sich gleich mit einer vorausgefüllten Nachricht – einfach prüfen und absenden.</p>
       </div>
     </div>

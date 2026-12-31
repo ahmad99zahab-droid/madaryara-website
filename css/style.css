@@ -4669,3 +4669,77 @@ a.brand-finder-device {
    Thema aktiv ist - dort braucht er eine dunklere Farbe als der weiche
    Fliesstext sonst. Gemessen: 2.95:1 vorher, Pflicht sind 4.5:1. */
 .hero-content > p { color: var(--hero-sub); }
+
+
+/* ── WHATSAPP IM KONTAKTFORMULAR ───────────────────────────────────────────
+   Der Knopf steht neben dem Absenden, nicht darueber: gefragt wird er in dem
+   Moment, in dem jemand entscheidet, wie er Kontakt aufnimmt. */
+.form-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+/* ".form-submit" bringt width:100% mit, was in einer Zeile mit einem zweiten
+   Knopf nicht geht. Zwei Klassen tief, damit es unabhaengig von der
+   Reihenfolge im Stylesheet gewinnt. */
+.form-actions .form-submit {
+  width: auto;
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+
+.form-whatsapp {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 15px 22px;
+  border-radius: 12px;
+  background: #25d366;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px -8px rgba(37,211,102,0.6);
+  transition: background 0.25s ease, transform 0.15s ease-out, box-shadow 0.25s ease;
+}
+
+.form-whatsapp svg {
+  width: 21px;
+  height: 21px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.form-whatsapp:hover {
+  background: #1fbe5a;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px -8px rgba(37,211,102,0.7);
+}
+
+.form-whatsapp:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.form-whatsapp-note {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+/* Auf schmalen Schirmen untereinander - zwei Knoepfe nebeneinander waeren
+   dort beide zu schmal zum Treffen. */
+@media (max-width: 520px) {
+  .form-actions { flex-direction: column; }
+  .form-whatsapp { padding: 14px 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-whatsapp:hover { transform: none; }
+}
