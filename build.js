@@ -3,6 +3,9 @@ const path = require('path');
 const CleanCSS = require('clean-css');
 const { minify } = require('terser');
 
+// Alle erzeugten Dateien bekommen dieselben Zeilenenden wie der Rest des Projekts.
+const L2 = (...a) => a.join('\r\n');
+
 // The home page search used to look only at the 86 cards in its own catalogue
 // section, so searching for a brand like Borosil or Merck answered "no devices
 // found" even though the site lists hundreds of theirs. This walks the brand
@@ -86,6 +89,7 @@ function buildDeviceIndex() {
     const html = fs.readFileSync(file, 'utf8');
 
     const h1 = html.match(/<h1>([^<]+)<\/h1>/);
+    const sub = html.match(/data-i18n="(brandpage\.subtitle\.[^"]+)">([^<]*)</);
     const logo = html.match(/class="brand-page-logo[^"]*" src="([^"]+)"/);
     const name = h1 ? h1[1].trim() : file.replace(/^marke-|\.html$/g, '');
 
@@ -93,22 +97,37 @@ function buildDeviceIndex() {
     if (!MARKENFACH[file]) ohneFach.push(file);
 
     let count = 0;
-    const card = /<div class="mini-item-card"[^>]*data-product="([^"]*)"[\s\S]*?<img src="([^"]+)"/g;
+    // Die ganze Karte lesen, nicht nur Name und Bild: die Geraeteseiten
+    // brauchen auch die Beschreibung samt Uebersetzungsschluessel.
+    const card = /<div class="mini-item-card"[^>]*data-product="([^"]*)"([\s\S]*?)<\/div>/g;
     let m;
     while ((m = card.exec(html))) {
-      devices.push({ n: m[1], b: name, p: file, i: m[2], g: fach[0], k: fach[1] });
+      const innen = m[2];
+      const bild = innen.match(/<img src="([^"]+)"/);
+      if (!bild) continue;
+      const text = innen.match(/<p(?: data-i18n="([^"]+)")?[^>]*>([\s\S]*?)<\/p>/);
+      const geraet = { n: m[1], b: name, p: file, i: bild[1], g: fach[0], k: fach[1] };
+      // "Auf Anfrage" ist keine Beschreibung, sondern ihr Fehlen.
+      if (text && text[1] && text[1] !== 'shared.onRequest') {
+        geraet.dk = text[1];
+        geraet.d = text[2].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      }
+      devices.push(geraet);
       count++;
     }
 
-    if (count) brands.push({ name, page: file, logo: logo ? logo[1] : null, count, g: fach[0], k: fach[1] });
+    if (count) brands.push({ name, page: file, logo: logo ? logo[1] : null, count, g: fach[0], k: fach[1], sk: sub ? sub[1] : null, st: sub ? sub[2].trim() : '' });
   }
 
-  fs.mkdirSync('data', { recursive: true });
-  const out = JSON.stringify({ brands, devices });
-  fs.writeFileSync(path.join('data', 'devices.json'), out);
-  console.log('devices.json :', brands.length, 'Marken,', devices.length, 'Geraete,', out.length, 'bytes');
   if (ohneFach.length) console.log('devices.json : kein Fach fuer', ohneFach.join(', '), '- bitte MARKENFACH ergaenzen');
-  return { brands: brands.length, devices: devices.length };
+  return { brands, devices };
+}
+
+function writeDeviceIndex(index) {
+  fs.mkdirSync('data', { recursive: true });
+  const out = JSON.stringify(index);
+  fs.writeFileSync(path.join('data', 'devices.json'), out);
+  console.log('devices.json :', index.brands.length, 'Marken,', index.devices.length, 'Geraete,', out.length, 'bytes');
 }
 
 // Auf der Startseite standen Zahlen, die niemand nachgepflegt hat: "500+"
@@ -197,8 +216,158 @@ function buildSpinIndex() {
   console.log('spin.json    :', names.length, 'Geraete' + (skipped ? ', ' + skipped + ' unvollstaendig' : '') + ',', out.length, 'bytes');
 }
 
+// Bis jetzt lebte jedes Geraet nur als Kachel auf einer Markenseite. Wer bei
+// Google nach "Optika B-292" suchte, fand hoechstens die Startseite, und wer
+// einem Kunden ein Geraet schicken wollte, konnte nur die ganze Markenseite
+// verlinken. Jedes Geraet bekommt deshalb eine eigene Adresse mit eigenem
+// Titel, eigenem Bild und eigenem Knopf zur Anfrage.
+//
+// Die Seiten entstehen aus templates/geraet.html und werden bei jedem Build
+// neu geschrieben. Von Hand aendern lohnt nicht - die Aenderung waere beim
+// naechsten Lauf wieder weg. Was sich aendern soll, gehoert in die Vorlage
+// oder auf die Markenseite.
+const SEITE = 'https://www.madaryara.com/';
+
+function slug(text) {
+  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function escAttr(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function buildDevicePages(index) {
+  const vorlageDatei = path.join('templates', 'geraet.html');
+  if (!fs.existsSync(vorlageDatei)) {
+    console.log('Geraeteseiten: templates/geraet.html fehlt - uebersprungen');
+    return [];
+  }
+  const vorlage = fs.readFileSync(vorlageDatei, 'utf8');
+  const marken = new Map(index.brands.map((m) => [m.page, m]));
+
+  // Zwei Geraete koennten denselben Namen tragen. Der zweite bekommt dann
+  // eine Ziffer, damit keine Seite die andere ueberschreibt.
+  const vergeben = new Map();
+  for (const d of index.devices) {
+    let name = slug(d.n) || slug(d.b + '-' + d.i);
+    if (vergeben.has(name)) {
+      let i = 2;
+      while (vergeben.has(name + '-' + i)) i++;
+      name = name + '-' + i;
+    }
+    vergeben.set(name, d);
+    d.u = 'geraet-' + name + '.html';
+  }
+
+  const nachMarke = new Map();
+  for (const d of index.devices) {
+    if (!nachMarke.has(d.p)) nachMarke.set(d.p, []);
+    nachMarke.get(d.p).push(d);
+  }
+
+  const geschrieben = [];
+  for (const d of index.devices) {
+    const marke = marken.get(d.p) || { name: d.b, page: d.p, sk: null, st: '', count: 0 };
+    const model = d.n.startsWith(d.b) ? d.n.slice(d.b.length).trim() : d.n;
+    const url = SEITE + d.u;
+    const titel = d.n + ' \u2013 ' + marke.name + ' | Madar Yara Co.';
+    const text = d.d || (marke.st.split('\u00b7')[0].trim() + ' from ' + marke.name + '. Available on request from Madar Yara Co.');
+
+    const daten = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: d.n,
+      image: SEITE + d.i,
+      brand: { '@type': 'Brand', name: marke.name },
+      url,
+    };
+    if (d.d) daten.description = d.d;
+
+    // Bis zu acht Nachbarn derselben Marke - das haelt den Besucher im
+    // Sortiment und gibt der Seite Inhalt, der nicht auf jeder Seite gleich ist.
+    const andere = (nachMarke.get(d.p) || []).filter((x) => x !== d).slice(0, 8);
+    const karten = andere.map((x) => {
+      const m2 = x.n.startsWith(x.b) ? x.n.slice(x.b.length).trim() : x.n;
+      return L2(
+        '        <div class="mini-item-card" data-reveal data-product="' + escAttr(x.n) + '">',
+        '          <a class="mini-item-link" href="' + x.u + '">',
+        '            <img src="' + x.i + '" alt="' + escAttr(x.n) + '" loading="lazy" width="160" height="160" />',
+        '            <span class="item-name"><span class="item-brand">' + escAttr(x.b) + '</span> <span class="item-model">' + escAttr(m2 || x.n) + '</span></span>',
+        '          </a>',
+        '          <a href="' + x.u + '" class="btn-contact-card" data-i18n="shared.details">Details</a>',
+        '        </div>');
+    }).join('\r\n');
+
+    const beschreibung = d.dk
+      ? '        <p class="device-desc" data-i18n="' + d.dk + '">' + escAttr(d.d) + '</p>'
+      : '        <p class="device-desc device-desc--none" data-i18n="geraet.onRequest">Specifications and price on request.</p>';
+
+    const waText = 'Hello Madar Yara, I am interested in: ' + d.n + '.\n\n' + url;
+
+    const seite = vorlage
+      .split('{{TITLE}}').join(escAttr(titel))
+      .split('{{DESC}}').join(escAttr(text))
+      .split('{{URL}}').join(url)
+      .split('{{OGIMAGE}}').join(SEITE + d.i)
+      .split('{{JSONLD}}').join(JSON.stringify(daten))
+      .split('{{BRANDPAGE}}').join(d.p)
+      .split('{{BRAND}}').join(escAttr(marke.name))
+      .split('{{MODEL}}').join(escAttr(model || d.n))
+      .split('{{NAME}}').join(escAttr(d.n))
+      .split('{{ALT}}').join(escAttr(d.n))
+      .split('{{IMG}}').join(d.i)
+      .split('{{SUBKEY}}').join(marke.sk || '')
+      .split('{{SUBTEXT}}').join(escAttr(marke.st))
+      .split('{{DESCBLOCK}}').join(beschreibung)
+      .split('{{RELATED}}').join(karten)
+      .split('{{WAHREF}}').join('https://wa.me/963988443962?text=' + encodeURIComponent(waText));
+
+    // Nur schreiben, was sich geaendert hat: so bleibt git status ruhig und
+    // OneDrive muss nicht 593 Dateien erneut hochladen.
+    const alt = fs.existsSync(d.u) ? fs.readFileSync(d.u, 'utf8') : null;
+    if (alt !== seite) fs.writeFileSync(d.u, seite);
+    geschrieben.push(d.u);
+  }
+
+  // Geraeteseiten, die es nicht mehr gibt, verschwinden auch von der Platte.
+  const sollen = new Set(geschrieben);
+  let weg = 0;
+  for (const datei of fs.readdirSync('.').filter((x) => /^geraet-.*\.html$/.test(x))) {
+    if (!sollen.has(datei)) { fs.unlinkSync(datei); weg++; }
+  }
+
+  console.log('Geraeteseiten:', geschrieben.length, 'Seiten' + (weg ? ', ' + weg + ' veraltete geloescht' : ''));
+  return geschrieben;
+}
+
+// Die Geraeteseiten sind nur dann etwas wert, wenn Google sie auch findet.
+function buildSitemap(seiten) {
+  const datei = 'sitemap.xml';
+  if (!fs.existsSync(datei)) return;
+  const alt = fs.readFileSync(datei, 'utf8');
+
+  // Alles bisherige behalten, nur den Geraeteteil neu setzen.
+  const ohne = alt.replace(/[ \t]*<url>\s*<loc>[^<]*\/geraet-[^<]*<\/loc>[\s\S]*?<\/url>\r?\n/g, '');
+  const datum = new Date().toISOString().slice(0, 10);
+  const block = seiten.map((p) => [
+    '  <url>',
+    '    <loc>' + SEITE + p + '</loc>',
+    '    <lastmod>' + datum + '</lastmod>',
+    '    <changefreq>monthly</changefreq>',
+    '    <priority>0.6</priority>',
+    '  </url>',
+  ].join('\r\n')).join('\r\n');
+
+  const neu = ohne.replace('</urlset>', block + '\r\n</urlset>');
+  if (neu !== alt) fs.writeFileSync(datei, neu);
+  console.log('sitemap.xml  :', (neu.match(/<url>/g) || []).length, 'Adressen');
+}
+
 async function run() {
-  syncZahlen(buildDeviceIndex());
+  const index = buildDeviceIndex();
+  buildSitemap(buildDevicePages(index));   // vergibt zugleich jede Geraeteadresse
+  writeDeviceIndex(index);
+  syncZahlen({ brands: index.brands.length, devices: index.devices.length });
   buildSpinIndex();
 
   const css = fs.readFileSync('css/style.css', 'utf8');

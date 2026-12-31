@@ -731,7 +731,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       : d.n;
     const a = document.createElement('a');
     a.className = 'mini-item-card search-device-card';
-    a.href = d.p;
+    a.href = d.u || d.p;
     a.innerHTML = `<img src="${d.i}" alt="${d.n}" loading="lazy" width="160" height="160" />
       <span class="item-name"><span class="item-brand">${d.b}</span> <span class="item-model">${model || d.n}</span></span>
       <span class="search-device-go">${t('shared.details', 'Details')} →</span>`;
@@ -1159,7 +1159,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       : d.n;
     const a = document.createElement('a');
     a.className = 'mini-item-card brand-finder-device';
-    a.href = d.p;
+    a.href = d.u || d.p;
 
     const img = document.createElement('img');
     img.src = d.i;
@@ -1595,7 +1595,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     name.querySelector('.item-model').textContent = model || d.n;
     const link = document.createElement('a');
     link.className = 'btn-contact-card';
-    link.href = d.p;
+    link.href = d.u || d.p;
     link.textContent = t('shared.details', 'Details') + ' \u2192';
     el.appendChild(img); el.appendChild(name); el.appendChild(link);
     return el;
@@ -1716,7 +1716,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     // ist nicht erlaubt und klappt in keinem Browser zuverlaessig - solche
     // Karten fuehren weiter auf die Markenseite, wo der Knopf dann steht.
     if (card.tagName === 'A' || card.closest('a')) return;
-    const kontakt = card.querySelector('.btn-contact-card');
+    const kontakt = card.querySelector('.btn-contact-card') || card.querySelector('a.btn-details-card');
     if (!kontakt) return;
     card.dataset.waReady = '1';
 
@@ -1751,6 +1751,12 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   // hier Bescheid, statt dass hier staendig der ganze Baum beobachtet wird.
   document.addEventListener('cards:added', (e) => durchsuche(e.detail && e.detail.root));
 
+  // Auf einer Geraeteseite steht der grosse Knopf schon im HTML - er soll
+  // auch ohne JavaScript funktionieren. Hier wird nur noch die Sprache
+  // seiner Nachricht nachgezogen.
+  const seitenKnopf = document.querySelector('[data-wa-device]');
+  if (seitenKnopf) seitenKnopf.dataset.waName = seitenKnopf.getAttribute('data-wa-device');
+
   // Im Detailfenster steht der Knopf gross neben "Kontakt": dort ist die
   // Kaufabsicht am groessten, weil man das Geraet gerade gross ansieht.
   let fensterKnopf = null;
@@ -1781,11 +1787,116 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   // Beim Sprachwechsel aendert sich der Satz in der Nachricht, nicht nur die
   // Beschriftung - deshalb werden auch die Adressen neu gebaut.
   document.addEventListener('i18n:change', () => {
+    if (seitenKnopf) {
+      seitenKnopf.href = linkFuer(seitenKnopf.dataset.waName);
+      beschrifte(seitenKnopf);
+    }
     document.querySelectorAll('.btn-wa-card').forEach((wa) => {
       wa.href = linkFuer(wa.dataset.waName || '');
       beschrifte(wa);
     });
     if (fensterKnopf && fensterKnopf.dataset.waName !== undefined) fensterSetzen(fensterKnopf.dataset.waName);
+  });
+})();
+
+// ── DAS FOTO FLIEGT MIT ────────────────────────────────────────
+// Bisher erschien das Detailfenster aus dem Nichts, und man musste das
+// Geraet darin erst wiederfinden. Jetzt waechst genau das Foto, auf das man
+// gerade geklickt hat, von seinem Platz auf der Karte in das Fenster hinein -
+// der Blick bleibt die ganze Zeit am selben Geraet.
+//
+// Gemessen wird in der Abfangphase des Klicks: danach versteckt das Fenster
+// die Bildlaufleiste, und alles auf der Seite rutscht um deren Breite zur
+// Seite - die Karte waere dann nicht mehr dort, wo man sie geklickt hat.
+(function () {
+  const overlay = document.getElementById('detailsOverlay');
+  if (!overlay) return;
+  const ziel = overlay.querySelector('#detailsImg');
+  if (!ziel || !ziel.animate) return;
+
+  const ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let start = null;
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.btn-details-card')) return;
+    const card = e.target.closest('.mini-item-card') || e.target.closest('.catalog-card');
+    const bild = card && (card.querySelector('.catalog-card-img img') || card.querySelector('img'));
+    start = bild ? bild.getBoundingClientRect() : null;
+  }, true);
+
+  document.addEventListener('details:open', () => {
+    const von = start;
+    start = null;
+    if (!von || ruhig || von.width < 4) return;
+
+    // Zwei Bilder warten: eines, bis das Fenster seinen Platz hat, das zweite,
+    // bis das Bild darin seine endgueltige Groesse kennt.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const nach = ziel.getBoundingClientRect();
+      if (!nach.width || !nach.height) return;
+
+      const flug = document.createElement('img');
+      flug.src = ziel.currentSrc || ziel.src;
+      flug.alt = '';
+      flug.className = 'foto-flug';
+      flug.style.width = nach.width + 'px';
+      flug.style.height = nach.height + 'px';
+      flug.style.left = nach.left + 'px';
+      flug.style.top = nach.top + 'px';
+      document.body.appendChild(flug);
+
+      // Von der Karte aus gerechnet: dieselbe Mitte, dieselbe Groesse.
+      const sx = von.width / nach.width;
+      const sy = von.height / nach.height;
+      const dx = (von.left + von.width / 2) - (nach.left + nach.width / 2);
+      const dy = (von.top + von.height / 2) - (nach.top + nach.height / 2);
+
+      ziel.style.opacity = '0';
+      const lauf = flug.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.85 },
+        { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
+      ], { duration: 380, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' });
+
+      const aufraeumen = () => { ziel.style.opacity = ''; flug.remove(); };
+      lauf.addEventListener('finish', aufraeumen);
+      lauf.addEventListener('cancel', aufraeumen);
+      // Falls das Fenster waehrend des Flugs geschlossen wird.
+      document.addEventListener('details:close', () => lauf.cancel(), { once: true });
+    }));
+  });
+})();
+
+// ── UEBERGANG VON SEITE ZU SEITE ───────────────────────────────
+// Zwischen zwei Seiten blitzte bisher kurz Weiss auf. Mit @view-transition im
+// Stylesheet blendet der Browser stattdessen hinueber. Wer auf ein Geraet
+// klickt, soll ausserdem sehen, wie dessen Foto auf die neue Seite mitgeht:
+// dafuer tragen das Foto hier und das grosse Foto der Geraeteseite denselben
+// Namen. Browser ohne diese Technik laden einfach wie bisher.
+(function () {
+  if (!document.startViewTransition) return;
+  const NAME = 'geraet-foto';
+  let gesetzt = null;
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href]');
+    if (!link || link.target === '_blank') return;
+    const ziel = link.getAttribute('href') || '';
+    if (!/^geraet-[^/]*\.html$/.test(ziel)) return;
+
+    const card = link.closest('.mini-item-card');
+    const bild = card && card.querySelector('img');
+    if (!bild) return;
+
+    if (gesetzt) gesetzt.style.viewTransitionName = '';
+    bild.style.viewTransitionName = NAME;
+    gesetzt = bild;
+  }, true);
+
+  // Kommt der Besucher ueber den Zurueck-Knopf wieder, darf der Name nicht
+  // mehr auf dem alten Bild liegen - zwei Elemente mit demselben Namen
+  // schalten den Uebergang ab.
+  window.addEventListener('pageshow', () => {
+    if (gesetzt) { gesetzt.style.viewTransitionName = ''; gesetzt = null; }
   });
 })();
 
@@ -2323,11 +2434,14 @@ function runWhileVisible(canvas, drawFrame) {
 
   // ── A) Intercept "Contact us" clicks on device cards ──
   document.addEventListener('click', function (e) {
-    const contactBtn = e.target.closest('.btn-contact-card, .details-cta');
+    const contactBtn = e.target.closest('.btn-contact-card, .details-cta, .device-cta');
     if (!contactBtn) return;
 
     // Find the product name from the nearest card context
     let productName = '';
+
+    // Von einer Geraeteseite: der Knopf weiss selbst, worum es geht.
+    if (contactBtn.dataset.product) productName = contactBtn.dataset.product;
 
     // From mini-item-card (brand pages)
     const miniCard = contactBtn.closest('.mini-item-card');

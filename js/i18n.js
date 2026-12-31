@@ -417,6 +417,14 @@ const translations = {
       available: 'Available'
     },
     product: { datasheet: '📄 Download Datasheet', moreDetails: 'More Details', lessDetails: 'Less Details' },
+    geraet: {
+      back: "← Back to the brand",
+      ask: "Request a quote",
+      note: "Non-binding enquiry – we answer within 24 hours.",
+      more: "More from this brand",
+      allOfBrand: "All devices from this brand →",
+      onRequest: "Specifications and price on request – just ask, we answer within 24 hours."
+    },
     berater: {
       tag: "Not sure which device?",
       title: 'Three questions, <span>and we find it for you</span>',
@@ -1205,6 +1213,14 @@ const translations = {
       available: 'متوفر'
     },
     product: { datasheet: '📄 تنزيل ورقة البيانات', moreDetails: 'مزيد من التفاصيل', lessDetails: 'تفاصيل أقل' },
+    geraet: {
+      back: "رجوع إلى الماركة ←",
+      ask: "اطلب عرض سعر",
+      note: "طلب غير ملزم – نرد خلال ٢٤ ساعة.",
+      more: "من نفس الماركة",
+      allOfBrand: "جميع أجهزة هذه الماركة ←",
+      onRequest: "المواصفات والسعر عند الطلب – اسألنا ونرد خلال ٢٤ ساعة."
+    },
     berater: {
       tag: "مش متأكد أي جهاز تحتاج؟",
       title: 'ثلاثة أسئلة، <span>وندلّك عليه</span>',
@@ -1225,7 +1241,7 @@ const translations = {
       },
       k: { device: "جهاز", supply: "مواد ومستهلكات", any: "الاثنين – أرني كل شيء" },
       anyBrand: "أي ماركة",
-      back: "← رجوع",
+      back: "رجوع ←",
       reset: "ابدأ من جديد",
       resultHead: "{n} جهازًا يناسبك – اطلب سعر أي واحد منها",
       resultNone: "ما في شيء يطابق هالاختيار – جرّب جواب ثاني."
