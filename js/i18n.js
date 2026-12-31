@@ -17,7 +17,7 @@ const translations = {
     katalog: {
             tag: "Full Catalog",
             title: "All Lab Equipment <span>at a Glance</span>",
-            sub: "Over 86 measurement and lab devices from leading brands – sorted by device type, not by manufacturer. All products are certified and available on request. Each category can be scrolled sideways.",
+            sub: "593 measurement and lab devices from leading brands – sorted by device type, not by manufacturer. All products are certified and available on request. Each category can be scrolled sideways.",
             categoryBadge: "Category",
             modelsUnit: "Models",
       searchPlaceholder: "Search device, e.g. \"pH\", \"microscope\", \"Thermomac\" …",
@@ -404,10 +404,10 @@ const translations = {
       chipKimyalab: "Kimyalab · Chemicals"
     },
     stats: {
-      label1: 'Devices Exported',
+      label1: 'Devices in Catalogue',
       label2: 'Countries Worldwide',
       label3: 'Protection Class',
-      label4: 'Certified Devices',
+      label4: 'Brands Worldwide',
       label5: 'Years of Experience'
     },
     products: {
@@ -417,7 +417,32 @@ const translations = {
       available: 'Available'
     },
     product: { datasheet: '📄 Download Datasheet', moreDetails: 'More Details', lessDetails: 'Less Details' },
-    shared: { onRequest: 'On request', protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --", showMore: "Show more devices", searchModel: "Search model number …", searchModelAria: "Search devices of this brand", clearSearchAria: "Clear search", scrollPrev: "Show previous devices", scrollNext: "Show next devices", clearSelection: "Clear selection", privacyNotice: "Privacy notice", spinHint: "Drag to turn the device", spinAria: "Device in 360 degrees – turn it with the arrow keys", spinBadge: "Turns in 360 degrees", close: "Close"},
+    berater: {
+      tag: "Not sure which device?",
+      title: 'Three questions, <span>and we find it for you</span>',
+      sub: "Tell us what you work on – we narrow 593 devices down to the ones that fit.",
+      step1: "Purpose", step2: "Type", step3: "Brand",
+      q1: "What do you work on?",
+      q2: "What exactly do you need?",
+      q3: "Any brand in mind?",
+      g: {
+        microscopy: "Microscopy & imaging",
+        weighing: "Weighing & precision",
+        liquids: "Water & liquid analysis",
+        heat: "Heating, drying & incubation",
+        prep: "Sample prep & liquid handling",
+        chemicals: "Chemicals, reagents & media",
+        labware: "Glassware & consumables",
+        testing: "Measuring & testing instruments"
+      },
+      k: { device: "An instrument", supply: "Consumables & chemicals", any: "Both – show me everything" },
+      anyBrand: "Any brand",
+      back: "← Back",
+      reset: "Start over",
+      resultHead: "{n} devices fit – ask for a quote on any of them",
+      resultNone: "Nothing fits that combination – try another answer."
+    },
+    shared: { onRequest: 'On request', protectionKey: 'Protection Class', requestBtn: 'Send Message', questionBtn: 'Ask a Question', addToCart: 'Add to Cart' , viewAll: "All", viewAllSuffix: "Devices", viewAllDevices: "View All Devices →", priceLabel: "Price:", contactUs: "Contact us", details: "Details", selectDevice: "-- Select a device --", showMore: "Show more devices", searchModel: "Search model number …", searchModelAria: "Search devices of this brand", clearSearchAria: "Clear search", scrollPrev: "Show previous devices", scrollNext: "Show next devices", clearSelection: "Clear selection", privacyNotice: "Privacy notice", spinHint: "Drag to turn the device", spinAria: "Device in 360 degrees – turn it with the arrow keys", spinBadge: "Turns in 360 degrees", close: "Close", waQuote: "Quote via WhatsApp", waCardAria: "Ask about {d} on WhatsApp"},
     cart: {
       fabAria: 'Open cart',
       title: 'Cart',
@@ -780,7 +805,7 @@ const translations = {
     katalog: {
             tag: "الكتالوج الكامل",
             title: "جميع أجهزة المختبر <span>في نظرة واحدة</span>",
-            sub: "أكثر من 86 جهاز قياس ومختبر من ماركات رائدة – مرتبة حسب نوع الجهاز، لا حسب الشركة المصنعة. جميع المنتجات معتمدة ومتوفرة عند الطلب. يمكن التمرير أفقيًا في كل فئة.",
+            sub: "593 جهاز قياس ومختبر من ماركات رائدة – مرتبة حسب نوع الجهاز، لا حسب الشركة المصنعة. جميع المنتجات معتمدة ومتوفرة عند الطلب. يمكن التمرير أفقيًا في كل فئة.",
             categoryBadge: "فئة",
             modelsUnit: "موديلات",
       searchPlaceholder: "ابحث عن جهاز، مثل \"pH\"، \"ميكروسكوب\"، \"Thermomac\" …",
@@ -1167,10 +1192,10 @@ const translations = {
       chipKimyalab: "Kimyalab · كيماويات"
     },
     stats: {
-      label1: 'جهاز تم تصديره',
+      label1: 'جهاز في الكتالوج',
       label2: 'دولة حول العالم',
       label3: 'درجة الحماية',
-      label4: 'أجهزة معتمدة',
+      label4: 'ماركة عالمية',
       label5: 'سنوات من الخبرة'
     },
     products: {
@@ -1180,7 +1205,32 @@ const translations = {
       available: 'متوفر'
     },
     product: { datasheet: '📄 تنزيل ورقة البيانات', moreDetails: 'مزيد من التفاصيل', lessDetails: 'تفاصيل أقل' },
-    shared: { onRequest: 'عند الطلب', protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --", showMore: "عرض المزيد من الأجهزة", searchModel: "ابحث برقم الموديل …", searchModelAria: "البحث في أجهزة هذه الماركة", clearSearchAria: "مسح البحث", scrollPrev: "عرض الأجهزة السابقة", scrollNext: "عرض الأجهزة التالية", clearSelection: "مسح الاختيار", privacyNotice: "إشعار الخصوصية", spinHint: "اسحب لتدوير الجهاز", spinAria: "الجهاز بزاوية ٣٦٠ درجة – استخدم أسهم لوحة المفاتيح للتدوير", spinBadge: "يدور ٣٦٠ درجة", close: "إغلاق"},
+    berater: {
+      tag: "مش متأكد أي جهاز تحتاج؟",
+      title: 'ثلاثة أسئلة، <span>وندلّك عليه</span>',
+      sub: "قل لنا مجال عملك – ونختصر لك ٥٩٣ جهازًا إلى ما يناسبك.",
+      step1: "المجال", step2: "النوع", step3: "الماركة",
+      q1: "على شو بتشتغل؟",
+      q2: "شو بتحتاج بالضبط؟",
+      q3: "في ماركة معيّنة ببالك؟",
+      g: {
+        microscopy: "الفحص المجهري والتصوير",
+        weighing: "الوزن والقياس الدقيق",
+        liquids: "تحليل المياه والسوائل",
+        heat: "التسخين والتجفيف والحضانة",
+        prep: "تحضير العينات ومناولة السوائل",
+        chemicals: "الكيماويات والكواشف والأوساط",
+        labware: "الزجاجيات والمستهلكات",
+        testing: "أجهزة القياس والفحص"
+      },
+      k: { device: "جهاز", supply: "مواد ومستهلكات", any: "الاثنين – أرني كل شيء" },
+      anyBrand: "أي ماركة",
+      back: "← رجوع",
+      reset: "ابدأ من جديد",
+      resultHead: "{n} جهازًا يناسبك – اطلب سعر أي واحد منها",
+      resultNone: "ما في شيء يطابق هالاختيار – جرّب جواب ثاني."
+    },
+    shared: { onRequest: 'عند الطلب', protectionKey: 'درجة الحماية', requestBtn: 'إرسال رسالة', questionBtn: 'اطرح سؤالاً', addToCart: 'أضف إلى السلة' , viewAll: "جميع", viewAllSuffix: "أجهزة", viewAllDevices: "عرض جميع الأجهزة ←", priceLabel: "السعر:", contactUs: "تواصل معنا", details: "التفاصيل", selectDevice: "-- اختر جهازًا --", showMore: "عرض المزيد من الأجهزة", searchModel: "ابحث برقم الموديل …", searchModelAria: "البحث في أجهزة هذه الماركة", clearSearchAria: "مسح البحث", scrollPrev: "عرض الأجهزة السابقة", scrollNext: "عرض الأجهزة التالية", clearSelection: "مسح الاختيار", privacyNotice: "إشعار الخصوصية", spinHint: "اسحب لتدوير الجهاز", spinAria: "الجهاز بزاوية ٣٦٠ درجة – استخدم أسهم لوحة المفاتيح للتدوير", spinBadge: "يدور ٣٦٠ درجة", close: "إغلاق", waQuote: "عرض سعر عبر واتساب", waCardAria: "اسأل عن {d} عبر واتساب"},
     cart: {
       fabAria: 'فتح سلة التسوق',
       title: 'سلة التسوق',

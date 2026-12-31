@@ -1461,6 +1461,334 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   document.addEventListener('i18n:change', build);
 })();
 
+// ── BERATER: DREI FRAGEN ZUM PASSENDEN GERAET ───────────────────────
+// Suchfelder helfen nur dem, der den Namen schon kennt. Hier klickt man sich
+// in drei Schritten zum Geraet: wofuer, welche Art, welche Marke. Nach jedem
+// Schritt stehen nur noch die Antworten zur Wahl, zu denen es auch wirklich
+// Geraete gibt - samt Anzahl. Eine Sackgasse ist damit ausgeschlossen.
+(function () {
+  const wurzel = document.querySelector('#berater .berater');
+  if (!wurzel) return;
+
+  const STAPEL = 12;
+  const panels = {
+    1: wurzel.querySelector('[data-panel="1"]'),
+    2: wurzel.querySelector('[data-panel="2"]'),
+    3: wurzel.querySelector('[data-panel="3"]'),
+  };
+  const schiene = [...wurzel.querySelectorAll('.berater-rail-step')];
+  const ergebnis = wurzel.querySelector('.berater-results');
+  const raster = wurzel.querySelector('.berater-grid');
+  const kopf = wurzel.querySelector('.berater-result-head');
+  const mehr = wurzel.querySelector('.berater-more');
+  const mehrZahl = mehr && mehr.querySelector('.brand-more-count');
+  const vonVorn = wurzel.querySelector('.berater-reset');
+  const markenFeld = panels[3].querySelector('.berater-options--brands');
+
+  const t = (key, fallback) => {
+    const v = window.i18n && window.i18n.t ? window.i18n.t(key) : undefined;
+    return v !== undefined ? v : fallback;
+  };
+
+  let index = null;
+  let laden = null;
+  const wahl = { g: null, k: null, p: null };
+  let gezeigt = STAPEL;
+
+  function ladeIndex() {
+    if (laden) return laden;
+    laden = fetch('data/devices.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .then((d) => { index = d; return d; })
+      .catch(() => { laden = null; return null; });
+    return laden;
+  }
+
+  // Der Index wiegt rund 70 KB. Er wird erst geholt, wenn der Berater in die
+  // Naehe des Bildschirms kommt - so kostet er beim Seitenstart nichts, steht
+  // aber schon bereit, bevor jemand den ersten Knopf drueckt.
+  if (window.IntersectionObserver) {
+    const beobachter = new IntersectionObserver((eintraege, selbst) => {
+      if (!eintraege.some((e) => e.isIntersecting)) return;
+      selbst.disconnect();
+      ladeIndex().then(() => zaehlerSetzen());
+    }, { rootMargin: '300px 0px' });
+    beobachter.observe(wurzel);
+  } else {
+    ladeIndex().then(() => zaehlerSetzen());
+  }
+
+  const passt = (d) => (!wahl.g || d.g === wahl.g)
+    && (!wahl.k || wahl.k === 'any' || d.k === wahl.k)
+    && (!wahl.p || d.p === wahl.p);
+
+  function treffer() { return index ? index.devices.filter(passt) : []; }
+
+  // Die Zahl an jeder Antwort ist das Ergebnis, das diese Antwort braechte -
+  // deshalb wird sie mit den bisherigen Antworten gerechnet, nicht pauschal.
+  function zaehlerSetzen() {
+    if (!index) return;
+    panels[1].querySelectorAll('.berater-option').forEach((b) => {
+      const n = index.devices.filter((d) => d.g === b.dataset.value).length;
+      b.querySelector('.berater-option-count').textContent = n || '';
+      b.disabled = n === 0;
+    });
+    panels[2].querySelectorAll('.berater-option').forEach((b) => {
+      const art = b.dataset.value;
+      const n = index.devices.filter((d) => d.g === wahl.g && (art === 'any' || d.k === art)).length;
+      b.querySelector('.berater-option-count').textContent = n || '';
+      b.disabled = n === 0;
+    });
+  }
+
+  function markenSetzen() {
+    if (!index) return;
+    const zaehler = new Map();
+    index.devices.forEach((d) => {
+      if (d.g !== wahl.g) return;
+      if (wahl.k && wahl.k !== 'any' && d.k !== wahl.k) return;
+      zaehler.set(d.p, (zaehler.get(d.p) || 0) + 1);
+    });
+
+    const knopf = (wert, beschriftung, anzahl) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'berater-option';
+      b.dataset.value = wert;
+      b.innerHTML = '<span class="berater-option-text"></span><span class="berater-option-count" aria-hidden="true"></span>';
+      b.querySelector('.berater-option-text').textContent = beschriftung;
+      b.querySelector('.berater-option-count').textContent = anzahl;
+      return b;
+    };
+
+    markenFeld.innerHTML = '';
+    const alle = knopf('', t('berater.anyBrand', 'Any brand'), [...zaehler.values()].reduce((a, b) => a + b, 0));
+    alle.classList.add('berater-option--any');
+    markenFeld.appendChild(alle);
+
+    index.brands
+      .filter((m) => zaehler.has(m.page))
+      .sort((a, b) => zaehler.get(b.page) - zaehler.get(a.page) || a.name.localeCompare(b.name))
+      .forEach((m) => markenFeld.appendChild(knopf(m.page, m.name, zaehler.get(m.page))));
+  }
+
+  function schritt(nr) {
+    [1, 2, 3].forEach((i) => { panels[i].hidden = i !== nr; });
+    schiene.forEach((li) => {
+      const i = Number(li.dataset.rail);
+      li.classList.toggle('is-active', i === nr);
+      li.classList.toggle('is-done', i < nr);
+    });
+  }
+
+  function karte(d) {
+    const el = document.createElement('div');
+    el.className = 'mini-item-card';
+    el.setAttribute('data-product', d.n);
+    const model = d.n.startsWith(d.b) ? d.n.slice(d.b.length).trim() : d.n;
+    const img = document.createElement('img');
+    img.src = d.i; img.alt = d.n; img.loading = 'lazy'; img.width = 160; img.height = 160;
+    const name = document.createElement('span');
+    name.className = 'item-name';
+    name.innerHTML = '<span class="item-brand"></span> <span class="item-model"></span>';
+    name.querySelector('.item-brand').textContent = d.b;
+    name.querySelector('.item-model').textContent = model || d.n;
+    const link = document.createElement('a');
+    link.className = 'btn-contact-card';
+    link.href = d.p;
+    link.textContent = t('shared.details', 'Details') + ' \u2192';
+    el.appendChild(img); el.appendChild(name); el.appendChild(link);
+    return el;
+  }
+
+  function zeigen() {
+    const liste = treffer();
+    ergebnis.hidden = false;
+    raster.innerHTML = '';
+    liste.slice(0, gezeigt).forEach((d) => raster.appendChild(karte(d)));
+
+    // Der WhatsApp-Baustein haengt seinen Knopf an jede neue Karte.
+    document.dispatchEvent(new CustomEvent('cards:added', { detail: { root: raster } }));
+
+    const rest = liste.length - gezeigt;
+    if (mehr) {
+      mehr.hidden = rest <= 0;
+      if (mehrZahl) mehrZahl.textContent = rest > 0 ? '(' + rest + ')' : '';
+    }
+    kopf.textContent = liste.length
+      ? t('berater.resultHead', '{n} devices fit \u2013 ask for a quote on any of them').replace('{n}', liste.length)
+      : t('berater.resultNone', 'Nothing fits that combination \u2013 try another answer.');
+  }
+
+  wurzel.addEventListener('click', (e) => {
+    const option = e.target.closest('.berater-option');
+    if (option && !option.disabled) {
+      const panel = option.closest('.berater-panel');
+      const nr = Number(panel.dataset.panel);
+      panel.querySelectorAll('.berater-option').forEach((b) => b.classList.remove('is-chosen'));
+      option.classList.add('is-chosen');
+
+      if (nr === 1) { wahl.g = option.dataset.value; wahl.k = null; wahl.p = null; zaehlerSetzen(); schritt(2); ergebnis.hidden = true; }
+      else if (nr === 2) { wahl.k = option.dataset.value; wahl.p = null; markenSetzen(); schritt(3); ergebnis.hidden = true; }
+      else { wahl.p = option.dataset.value || null; gezeigt = STAPEL; zeigen(); }
+      return;
+    }
+
+    const zurueck = e.target.closest('.berater-back');
+    if (zurueck) {
+      const nr = Number(zurueck.closest('.berater-panel').dataset.panel);
+      if (nr === 3) { wahl.k = null; wahl.p = null; }
+      else { wahl.g = null; wahl.k = null; wahl.p = null; }
+      ergebnis.hidden = true;
+      schritt(nr - 1);
+      return;
+    }
+
+    if (e.target.closest('.berater-more')) { gezeigt += STAPEL; zeigen(); return; }
+
+    if (e.target.closest('.berater-reset')) {
+      wahl.g = wahl.k = wahl.p = null;
+      gezeigt = STAPEL;
+      ergebnis.hidden = true;
+      wurzel.querySelectorAll('.berater-option').forEach((b) => b.classList.remove('is-chosen'));
+      zaehlerSetzen();
+      schritt(1);
+      wurzel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+
+  // Markennamen bleiben gleich, aber "Beliebige Marke", die Kopfzeile und die
+  // Beschriftung auf den Karten wechseln mit der Sprache.
+  document.addEventListener('i18n:change', () => {
+    if (!panels[3].hidden || wahl.k) markenSetzen();
+    if (!ergebnis.hidden) zeigen();
+  });
+})();
+
+// ── WHATSAPP JE GERAET ────────────────────────────────────────────
+// Wer auf einer Markenseite ein Geraet gefunden hat, musste bisher zur
+// Startseite zurueck, das Kontaktformular suchen und den Geraetenamen selbst
+// eintippen. Hier bekommt jede Geraetekarte und das Detailfenster einen
+// WhatsApp-Knopf, in dem Name, Marke und Seitenadresse schon in der Nachricht
+// stehen - ein Tippen genuegt. Die Knoepfe entstehen in JavaScript und nicht
+// im HTML, weil es 593 Karten auf 46 Seiten sind und die Nachricht ohnehin
+// erst im Browser zusammengesetzt werden kann (Sprache, Adresse).
+(function () {
+  const NUMMER = '963988443962';
+  const grids = document.querySelectorAll('.category-items-grid');
+  const overlay = document.getElementById('detailsOverlay');
+  if (!grids.length && !overlay) return;
+
+  const t = (key, fallback) => {
+    const v = window.i18n && window.i18n.t ? window.i18n.t(key) : undefined;
+    return v !== undefined ? v : fallback;
+  };
+
+  function nameVon(card) {
+    const d = card.getAttribute('data-product');
+    if (d && d.trim()) return d.trim();
+    const n = card.querySelector('.item-name') || card.querySelector('h3');
+    return n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+
+  // Dieselbe Satzvorlage wie im Kontaktformular, damit beide Wege gleich
+  // klingen. Die Seitenadresse haengt hinten dran: so sieht der Verkaeufer
+  // sofort, von welcher Markenseite die Anfrage kommt.
+  function linkFuer(name) {
+    const adresse = location.href.split('#')[0];
+    const text = t('form.whatsappText', 'Hello Madar Yara,{name}{device}{message}')
+      .replace('{name}', '')
+      .replace('{device}', name ? t('form.whatsappDevice', ' I am interested in: {d}.').replace('{d}', name) : '')
+      .replace('{message}', adresse.startsWith('http') ? '\n\n' + adresse : '');
+    return 'https://wa.me/' + NUMMER + '?text=' + encodeURIComponent(text);
+  }
+
+  const GLYPHE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+    + '<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm5.8 14.17c-.24.68-1.42 1.3-1.95 1.35-.52.05-1 .24-3.37-.7-2.85-1.12-4.65-4.03-4.79-4.22-.14-.19-1.14-1.51-1.14-2.88s.72-2.05.98-2.33c.26-.28.56-.35.75-.35.19 0 .37 0 .54.01.17.01.4-.07.63.48.24.57.8 1.96.87 2.1.07.14.12.31.02.5-.09.19-.14.31-.28.47-.14.17-.3.37-.42.5-.14.14-.29.29-.12.57.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.28.14.45.12.61-.07.17-.19.7-.82.89-1.1.19-.28.37-.23.63-.14.26.1 1.65.78 1.93.92.28.14.47.21.54.33.07.11.07.66-.17 1.34z"/>'
+    + '</svg>';
+
+  // Die Karte hat schon einen "Kontakt"-Knopf ueber die ganze Breite. Beide
+  // kommen in eine Reihe, sonst waechst jede Karte um eine Knopfhoehe.
+  function ruesteKarte(card) {
+    if (card.dataset.waReady) return;
+    // Die Treffer der Katalog- und der Markensuche tragen zwar dieselbe
+    // Klasse, sind aber selbst ein <a> auf die Markenseite. Ein Link im Link
+    // ist nicht erlaubt und klappt in keinem Browser zuverlaessig - solche
+    // Karten fuehren weiter auf die Markenseite, wo der Knopf dann steht.
+    if (card.tagName === 'A' || card.closest('a')) return;
+    const kontakt = card.querySelector('.btn-contact-card');
+    if (!kontakt) return;
+    card.dataset.waReady = '1';
+
+    const name = nameVon(card);
+    const wa = document.createElement('a');
+    wa.className = 'btn-wa-card';
+    wa.href = linkFuer(name);
+    wa.target = '_blank';
+    wa.rel = 'noopener';
+    wa.innerHTML = GLYPHE;
+    wa.dataset.waName = name;
+
+    const reihe = document.createElement('div');
+    reihe.className = 'card-actions';
+    kontakt.parentNode.insertBefore(reihe, kontakt);
+    reihe.appendChild(kontakt);
+    reihe.appendChild(wa);
+    beschrifte(wa);
+  }
+
+  function beschrifte(wa) {
+    const name = wa.dataset.waName || '';
+    const vorlage = t('shared.waCardAria', 'Ask about {d} on WhatsApp');
+    wa.setAttribute('aria-label', name ? vorlage.replace('{d}', name) : t('shared.waQuote', 'Quote via WhatsApp'));
+    wa.setAttribute('title', wa.getAttribute('aria-label'));
+  }
+
+  const durchsuche = (w) => (w || document).querySelectorAll('.mini-item-card').forEach(ruesteKarte);
+  durchsuche();
+
+  // Der Berater baut seine Trefferkarten erst nach den drei Fragen. Er sagt
+  // hier Bescheid, statt dass hier staendig der ganze Baum beobachtet wird.
+  document.addEventListener('cards:added', (e) => durchsuche(e.detail && e.detail.root));
+
+  // Im Detailfenster steht der Knopf gross neben "Kontakt": dort ist die
+  // Kaufabsicht am groessten, weil man das Geraet gerade gross ansieht.
+  let fensterKnopf = null;
+  if (overlay) {
+    const cta = overlay.querySelector('.details-cta');
+    if (cta) {
+      fensterKnopf = document.createElement('a');
+      fensterKnopf.className = 'details-wa';
+      fensterKnopf.target = '_blank';
+      fensterKnopf.rel = 'noopener';
+      fensterKnopf.innerHTML = GLYPHE + '<span class="details-wa-text"></span>';
+      cta.parentNode.insertBefore(fensterKnopf, cta.nextSibling);
+    }
+  }
+
+  function fensterSetzen(name) {
+    if (!fensterKnopf) return;
+    fensterKnopf.dataset.waName = name || '';
+    fensterKnopf.href = linkFuer(name);
+    fensterKnopf.querySelector('.details-wa-text').textContent = t('shared.waQuote', 'Quote via WhatsApp');
+    beschrifte(fensterKnopf);
+  }
+
+  document.addEventListener('details:open', (e) => {
+    fensterSetzen(e.detail && e.detail.card ? nameVon(e.detail.card) : '');
+  });
+
+  // Beim Sprachwechsel aendert sich der Satz in der Nachricht, nicht nur die
+  // Beschriftung - deshalb werden auch die Adressen neu gebaut.
+  document.addEventListener('i18n:change', () => {
+    document.querySelectorAll('.btn-wa-card').forEach((wa) => {
+      wa.href = linkFuer(wa.dataset.waName || '');
+      beschrifte(wa);
+    });
+    if (fensterKnopf && fensterKnopf.dataset.waName !== undefined) fensterSetzen(fensterKnopf.dataset.waName);
+  });
+})();
+
 // ── RUHE FUER ANIMATIONEN AUSSERHALB DES BILDES ──────────────────────────────
 // Rund 130 Elemente der Startseite animieren ohne Ende: Blasen, Punkte auf der
 // Weltkarte, die Laborgrafik, Farbflecken. Der Browser rechnet und malt sie

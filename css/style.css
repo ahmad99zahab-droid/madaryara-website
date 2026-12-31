@@ -3976,6 +3976,274 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   box-shadow: 0 0 16px rgba(var(--accent-rgb),0.45);
 }
 
+
+
+/* ── BERATER: DREI FRAGEN ──────────────────────────────────── */
+.berater {
+  max-width: 1080px;
+  margin: 28px auto 0;
+  padding: 26px 24px 28px;
+  border-radius: 20px;
+  background: rgba(var(--surface-rgb), 0.55);
+  border: 1px solid rgba(var(--accent-rgb), 0.18);
+  box-shadow: 0 18px 50px rgba(5, 8, 20, 0.22);
+}
+
+.berater-rail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  flex-wrap: wrap;
+}
+.berater-rail-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--text-muted);
+  padding: 5px 14px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: color 0.25s, background 0.25s, border-color 0.25s;
+}
+.berater-rail-step span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--accent);
+  font-size: 0.74rem;
+}
+.berater-rail-step em { font-style: normal; }
+.berater-rail-step.is-active {
+  color: var(--text-strong);
+  background: rgba(var(--accent-rgb), 0.1);
+  border-color: rgba(var(--accent-rgb), 0.3);
+}
+.berater-rail-step.is-active span { background: var(--accent); color: var(--on-accent); }
+.berater-rail-step.is-done span { background: rgba(var(--accent-rgb), 0.3); color: var(--accent); }
+
+.berater-question {
+  text-align: center;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  margin: 0 0 18px;
+}
+
+.berater-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+/* Acht Zwecke brauchen ein Raster, drei Antworten reichen nebeneinander. */
+.berater-options--wide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.berater-options--brands { max-width: 860px; margin: 0 auto; }
+
+.berater-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(var(--surface-rgb), 0.75);
+  border: 1.5px solid rgba(var(--accent-rgb), 0.22);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.22s, background 0.22s, transform 0.22s, box-shadow 0.22s;
+}
+.berater-option:hover:not(:disabled) {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.16);
+}
+.berater-option.is-chosen {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.16);
+  color: var(--text-strong);
+}
+.berater-option:disabled { opacity: 0.4; cursor: not-allowed; }
+.berater-option-text { flex: 1 1 auto; }
+.berater-option-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(var(--accent-rgb), 0.14);
+}
+.berater-option-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke: var(--accent);
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.berater-option-count {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.berater-option--any { border-style: dashed; }
+
+.berater-back {
+  display: block;
+  margin: 20px auto 0;
+  padding: 6px 14px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: color 0.2s, background 0.2s;
+}
+.berater-back:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.1); }
+/* Der Pfeil im Text zeigt im arabischen Satzlauf von selbst andersherum. */
+html[dir="rtl"] .berater-back { direction: rtl; }
+
+/* Das display aus der geteilten Knopf-Regel wuerde sonst das
+   hidden-Attribut uebergehen. */
+.berater-foot .brand-more-btn[hidden] { display: none; }
+
+.berater-results {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.18);
+}
+.berater-result-head {
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  margin: 0 0 18px;
+}
+.berater-grid { margin-top: 0; }
+.berater-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.berater-reset {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.berater-reset:hover { color: var(--accent); }
+
+@media (max-width: 640px) {
+  .berater { padding: 20px 14px 22px; border-radius: 16px; }
+  .berater-options--wide { grid-template-columns: 1fr; }
+  .berater-rail-step em { display: none; }
+}
+/* ── WHATSAPP JE GERAET ──
+   Der Kontakt-Knopf fuellte die Karte bisher allein. Beide teilen sich jetzt
+   eine Reihe, damit die Karte nicht um eine Knopfhoehe waechst. Das
+   margin-top:auto, das die Knoepfe ueber die ganze Zeile auf gleiche Hoehe
+   zieht, sitzt deshalb an der Reihe statt am Knopf. */
+.card-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+.card-actions .btn-contact-card {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-top: 0;
+}
+.brand-page-grid .mini-item-card .card-actions { margin-top: auto; }
+.brand-page-grid .mini-item-card .card-actions .btn-contact-card { margin-top: 0; }
+
+.btn-wa-card {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  border-radius: 10px;
+  background: rgba(37, 211, 102, 0.14);
+  border: 1.5px solid rgba(37, 211, 102, 0.5);
+  color: #1faa52;
+  text-decoration: none;
+  transition: background 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.btn-wa-card svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke: none;
+}
+.btn-wa-card:hover, .btn-wa-card:focus-visible {
+  background: #25d366;
+  border-color: #25d366;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(37, 211, 102, 0.45);
+}
+
+.details-wa, .details-info .details-cta { vertical-align: middle; }
+
+.details-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 10px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: #25d366;
+  color: #06331a;
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.details-wa svg { width: 19px; height: 19px; fill: currentColor; stroke: none; }
+.details-wa:hover, .details-wa:focus-visible {
+  background: #1fbd5b;
+  box-shadow: 0 8px 24px rgba(37, 211, 102, 0.4);
+}
+
+@media (max-width: 520px) {
+  .details-wa { margin-inline-start: 0; margin-top: 10px; }
+}
+
 /* Overlay */
 .details-overlay {
   position: fixed;
@@ -4527,7 +4795,8 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
 /* Gleiche Begründung wie bei .brand-page-more: .btn-small steht weiter unten
    im Stylesheet und würde den Knopf sonst über die ganze Breite ziehen. */
 .brand-finder-more .brand-more-btn,
-.brand-finder-results .brand-more-btn {
+.brand-finder-results .brand-more-btn,
+.berater-foot .brand-more-btn {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -4576,7 +4845,7 @@ a.brand-finder-device {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brand-finder-more .brand-more-btn:hover { transform: none; }
+  .brand-finder-more .brand-more-btn:hover, .berater-foot .brand-more-btn:hover { transform: none; }
   .brand-finder-option { transition: none; }
 }
 
