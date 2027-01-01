@@ -29,9 +29,9 @@ const translations = {
             cat: { consumables: { title: "Consumables &amp; Chemicals", count: "2 Categories" }, microscopes: "Microscopes", water: "pH, Conductivity & Water Analysis", refractometers: "Refractometers", ovens: "Drying Ovens, Furnaces & Water Baths", stirrers: "Stirrers & Heating Mantles", spectrometers: "Spectrometers, Thermometers & Accessories" }
     },
     markenstreifen: {
-            tag: "Our Brands",
-      title: "Brands <span>We Trust</span>",
-      sub: "Click on a brand to see all available devices with photos.",
+            tag: "Our Devices",
+      title: "Devices <span>We Stand Behind</span>",
+      sub: "Every brand here we picked ourselves – tap one to see its devices with photos.",
       searchPlaceholder: "Model, device type or brand …",
       searchAria: "Search brands and devices",
       clearAria: "Clear search",
@@ -431,6 +431,7 @@ const translations = {
       sub: "Know the model? Type it. Not sure? Answer three questions and we narrow it down for you.",
       or: "or",
       searchTitle: "Know the name?",
+      searchExamples: "MA 50|pH meter|microscope|incubator|Borosil|glassware",
       searchHint: "A model number, a device type or a brand – e.g. MA 50, pH meter, Borosil.",
       step1: "Purpose", step2: "Type", step3: "Brand",
       q1: "What do you work on?",
@@ -828,9 +829,9 @@ const translations = {
             cat: { consumables: { title: "المستلزمات والمواد الكيميائية", count: "فئتان" }, microscopes: "الميكروسكوبات", water: "pH، الموصلية وتحليل المياه", refractometers: "مقاييس الانكسار", ovens: "أفران التجفيف والأفران وحمامات الماء", stirrers: "الخلاطات وأغلفة التسخين", spectrometers: "أجهزة القياس الطيفي والترمومترات والملحقات" }
     },
     markenstreifen: {
-            tag: "ماركاتنا",
-      title: "ماركات <span>نثق بها</span>",
-      sub: "اضغط على ماركة لعرض جميع الأجهزة المتوفرة مع الصور.",
+            tag: "أجهزتنا",
+      title: "أجهزة <span>نقف خلفها</span>",
+      sub: "كل ماركة هون اخترناها بإيدينا – اضغط عليها لتشوف أجهزتها بالصور.",
       searchPlaceholder: "الموديل أو نوع الجهاز أو الماركة …",
       searchAria: "البحث في الماركات والأجهزة",
       clearAria: "مسح البحث",
@@ -1230,6 +1231,7 @@ const translations = {
       sub: "بتعرف الموديل؟ اكتبه. مش متأكد؟ جاوب على ثلاث أسئلة ومنوصّلك للمناسب.",
       or: "أو",
       searchTitle: "بتعرف الاسم؟",
+      searchExamples: "MA 50|pH|مجاهر|حاضنة|Borosil|زجاجيات",
       searchHint: "رقم الموديل أو نوع الجهاز أو الماركة – مثلاً MA 50، مقياس pH، Borosil.",
       step1: "المجال", step2: "النوع", step3: "الماركة",
       q1: "على شو بتشتغل؟",

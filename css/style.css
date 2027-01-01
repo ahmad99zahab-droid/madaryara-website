@@ -4473,6 +4473,99 @@ html[dir="rtl"] .berater-back { direction: rtl; }
   .berater-oder::before,
   .berater-oder::after { width: auto; height: 1px; min-height: 0; }
 }
+
+/* ── LICHT, SCHREIBMASCHINE UND RING AUF DER SUCHKARTE ──
+   Drei kleine Zutaten, damit die Karte nicht als stilles Rechteck dasteht:
+   ein Schein, der dem Zeiger folgt; ein Ring, der um das Suchfeld wandert;
+   und ein Feld, das sich selbst Beispiele tippt (das macht das Skript).
+   Alle drei halten an, sobald die Karte aus dem Bild ist oder der Besucher
+   weniger Bewegung wuenscht. */
+
+/* Der Schein liegt zwischen Kartenhintergrund und Inhalt, sonst legt er
+   sich als Schleier ueber die Schrift. */
+.berater { position: relative; }
+.berater::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(var(--accent-rgb), 0.13), transparent 68%);
+}
+.berater.ist-erleuchtet::after { opacity: 1; }
+.berater-raum,
+.berater-results,
+.berater .brand-finder-results { position: relative; z-index: 1; }
+
+/* Jeder Knopf traegt seinen eigenen Schein. Das Skript setzt ihn nur fuer
+   die paar Knoepfe in Zeigernaehe - im dritten Schritt stehen bis zu 46 da,
+   und alle 46 bei jeder Mausbewegung anzufassen waere Verschwendung. */
+.berater-option { position: relative; }
+.berater-option::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--glanz, 0);
+  transition: opacity 0.3s ease;
+  background: radial-gradient(150px circle at var(--bx, 50%) var(--by, 50%),
+    rgba(var(--accent-rgb), 0.3), transparent 62%);
+}
+.berater-option > * { position: relative; z-index: 1; }
+
+/* Der Winkel muss als Winkel angemeldet sein, sonst springt er beim
+   Animieren statt zu wandern. Wo @property fehlt, steht der Ring still -
+   er sieht dann aus wie ein ruhiger Lichtbogen, was auch gut aussieht. */
+@property --ring-winkel {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.berater-suche .catalog-search { position: relative; }
+.berater-suche .catalog-search::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  padding: 2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: conic-gradient(from var(--ring-winkel),
+    transparent 0deg,
+    rgba(var(--accent-rgb), 0.9) 52deg,
+    rgba(var(--accent-rgb), 0.18) 104deg,
+    transparent 160deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.berater.ist-im-bild .berater-suche .catalog-search::before {
+  opacity: 0.6;
+  animation: ring-wandert 6s linear infinite;
+}
+.berater.ist-im-bild .berater-suche .catalog-search:focus-within::before {
+  opacity: 1;
+  animation-duration: 3s;
+}
+@keyframes ring-wandert { to { --ring-winkel: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .berater::after,
+  .berater-option::after { display: none; }
+  .berater.ist-im-bild .berater-suche .catalog-search::before {
+    animation: none;
+    opacity: 0.35;
+  }
+}
 /* ── WHATSAPP JE GERAET ──
    Der Kontakt-Knopf fuellte die Karte bisher allein. Beide teilen sich jetzt
    eine Reihe, damit die Karte nicht um eine Knopfhoehe waechst. Das

@@ -2840,3 +2840,162 @@ function runWhileVisible(canvas, drawFrame) {
 
   runWhileVisible(canvas, draw);
 })();
+
+// ── LICHT, SCHREIBMASCHINE UND RING AUF DER SUCHKARTE ──
+// Die Karte mit den drei Fragen und dem Suchfeld bekommt drei kleine
+// Lebenszeichen: ein Schein folgt dem Zeiger ueber die Karte und laesst die
+// Knoepfe darunter aufleuchten; das Suchfeld tippt sich selbst Beispiele aus
+// dem Katalog; und ein Lichtfaden wandert darum (den macht das Stylesheet).
+// Alles haelt an, sobald die Karte aus dem Bild ist, der Besucher selbst
+// tippt oder weniger Bewegung gewuenscht ist.
+(function () {
+  const karte = document.querySelector('#berater .berater');
+  if (!karte) return;
+  const bitteRuhig = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let imBild = true;
+  if ('IntersectionObserver' in window) {
+    imBild = false;
+    new IntersectionObserver((eintraege) => {
+      imBild = eintraege[0].isIntersecting;
+      karte.classList.toggle('ist-im-bild', imBild);
+      if (imBild) tippenStart(); else tippenStop();
+    }, { threshold: 0 }).observe(karte);
+  } else {
+    karte.classList.add('ist-im-bild');
+  }
+
+  // ── Der Schein, der dem Zeiger folgt ────────────────────────────────
+  // Der Schein selbst misst 150 px. Etwas mehr als das reicht als
+  // Reichweite: was weiter weg liegt, waere ohnehin unsichtbar.
+  const NAEHE = 170;
+  const feinerZeiger = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  if (feinerZeiger.matches && !bitteRuhig.matches) {
+    let kasten = null;
+    let knoepfe = [];
+    let zeigerX = 0, zeigerY = 0, geplant = false;
+
+    function messen() {
+      kasten = karte.getBoundingClientRect();
+      // offsetParent === null heisst: der Knopf steht in einem Schritt, der
+      // gerade nicht zu sehen ist. Den brauchen wir nicht zu beleuchten.
+      knoepfe = [].slice.call(karte.querySelectorAll('.berater-option'))
+        .filter((b) => b.offsetParent !== null)
+        .map((b) => ({ el: b, r: b.getBoundingClientRect(), an: false }));
+    }
+
+    function malen() {
+      geplant = false;
+      if (!kasten) messen();
+      karte.style.setProperty('--mx', Math.round(zeigerX - kasten.left) + 'px');
+      karte.style.setProperty('--my', Math.round(zeigerY - kasten.top) + 'px');
+      for (let i = 0; i < knoepfe.length; i++) {
+        const k = knoepfe[i];
+        const nah = zeigerX > k.r.left - NAEHE && zeigerX < k.r.right + NAEHE
+                 && zeigerY > k.r.top - NAEHE && zeigerY < k.r.bottom + NAEHE;
+        if (nah) {
+          k.el.style.setProperty('--bx', Math.round(zeigerX - k.r.left) + 'px');
+          k.el.style.setProperty('--by', Math.round(zeigerY - k.r.top) + 'px');
+          if (!k.an) { k.el.style.setProperty('--glanz', '1'); k.an = true; }
+        } else if (k.an) {
+          k.el.style.setProperty('--glanz', '0');
+          k.an = false;
+        }
+      }
+    }
+
+    function ausmachen() {
+      karte.classList.remove('ist-erleuchtet');
+      for (let i = 0; i < knoepfe.length; i++) {
+        knoepfe[i].el.style.setProperty('--glanz', '0');
+        knoepfe[i].an = false;
+      }
+    }
+
+    karte.addEventListener('pointerenter', () => {
+      messen();
+      karte.classList.add('ist-erleuchtet');
+    }, { passive: true });
+
+    karte.addEventListener('pointermove', (e) => {
+      zeigerX = e.clientX;
+      zeigerY = e.clientY;
+      if (!geplant) { geplant = true; requestAnimationFrame(malen); }
+    }, { passive: true });
+
+    karte.addEventListener('pointerleave', ausmachen, { passive: true });
+
+    // Nach einem Klick steht ein anderer Schritt da, mit anderen Knoepfen.
+    // Die 420 ms sind die Zeit, die der Wechsel braucht.
+    karte.addEventListener('click', () => setTimeout(() => { if (kasten) messen(); }, 420));
+
+    // Gemessene Kaesten gelten nur fuer diesen Ausschnitt.
+    const vergessen = () => { kasten = null; };
+    window.addEventListener('scroll', vergessen, { passive: true });
+    window.addEventListener('resize', vergessen, { passive: true });
+  }
+
+  // ── Das Suchfeld tippt sich Beispiele ───────────────────────────────
+  const feld = document.getElementById('brandFinderInput');
+  const TIPPEN = 62, LOESCHEN = 32, STEHEN = 1700, PAUSE = 320;
+  const BALKEN = '\u258c';
+  let uhr = null, beispiele = [], wortNr = 0, stelle = 0, rueckwaerts = false;
+
+  const text = (schluessel) => (window.i18n && window.i18n.t(schluessel)) || '';
+
+  function eigenerPlatzhalter() {
+    const p = text('markenstreifen.searchPlaceholder');
+    return p && p !== 'markenstreifen.searchPlaceholder' ? p : '';
+  }
+
+  function tippenStop() {
+    if (uhr) { clearTimeout(uhr); uhr = null; }
+  }
+
+  function tippenStart() {
+    if (!feld || bitteRuhig.matches || !imBild) return;
+    if (document.activeElement === feld || feld.value) return;
+    if (!beispiele.length) {
+      const roh = text('berater.searchExamples');
+      beispiele = roh && roh.indexOf('|') > -1
+        ? roh.split('|').map((w) => w.trim()).filter(Boolean)
+        : [];
+    }
+    if (!beispiele.length) return;
+    tippenStop();
+    schritt();
+  }
+
+  function schritt() {
+    const wort = beispiele[wortNr % beispiele.length];
+    stelle += rueckwaerts ? -1 : 1;
+    feld.placeholder = wort.slice(0, stelle) + BALKEN;
+    let warten = rueckwaerts ? LOESCHEN : TIPPEN;
+    if (!rueckwaerts && stelle >= wort.length) { rueckwaerts = true; warten = STEHEN; }
+    else if (rueckwaerts && stelle <= 0) { rueckwaerts = false; wortNr++; warten = PAUSE; }
+    uhr = setTimeout(schritt, warten);
+  }
+
+  if (feld) {
+    // Sobald jemand selbst tippt, gehoert das Feld ihm.
+    feld.addEventListener('focus', () => {
+      tippenStop();
+      feld.placeholder = eigenerPlatzhalter();
+    });
+    feld.addEventListener('blur', () => {
+      if (!feld.value) { stelle = 0; rueckwaerts = false; tippenStart(); }
+    });
+    feld.addEventListener('input', () => { if (feld.value) tippenStop(); });
+
+    // Beim Sprachwechsel setzt i18n den Platzhalter neu; danach faengt das
+    // Tippen mit den Beispielen der neuen Sprache wieder von vorn an.
+    document.addEventListener('i18n:change', () => {
+      beispiele = []; wortNr = 0; stelle = 0; rueckwaerts = false;
+      tippenStop();
+      if (document.activeElement !== feld && !feld.value) setTimeout(tippenStart, 60);
+    });
+
+    tippenStart();
+  }
+})();
