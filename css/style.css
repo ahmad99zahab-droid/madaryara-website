@@ -15,6 +15,21 @@
   --success-rgb: 46,230,168;
   --danger: #ff6b6b;
   --danger-rgb: 255,107,107;
+
+  /* Der dritte Ton: warmes Kupfer. Er ist die einzige Farbe, die auf einer
+     Markenseite nicht mitwandert - deshalb traegt er die Handschrift des
+     Hauses. Die Helligkeit ist gerechnet, nicht geraten: 7.13:1 auf dem
+     dunklen Grund, 4.74:1 auf dem hellen. Indigo gehoert dem Handeln
+     (Knoepfe, Links), Kupfer dem Benennen (Marken, Zahlen). */
+  --accent3: #e9913a;
+  --accent3-rgb: 233,145,58;
+
+  /* Derselbe Ton, aber hell genug fuer Schrift auf durchscheinendem Grund.
+     Gemessen kam der Akzent als Knopfschrift auf Markenseiten nur auf
+     2.3 bis 2.9:1 - schon vor dem Umfaerben. Dieser Wert schafft 4.5:1.
+     Er gilt nur fuer Schrift; Flaechen und Raender bleiben beim Akzent. */
+  --accent-text: #afb0f8;
+
   --hero-1: #06071a;
   --hero-2: #14163a;
   --hero-3: #23275e;
@@ -51,6 +66,13 @@ html[data-theme="light"] {
   --success-rgb: 22,163,74;
   --danger: #dc2626;
   --danger-rgb: 220,38,38;
+
+  /* Im hellen Thema muss derselbe Ton dunkler sein, sonst verschwindet er
+     auf Weiss: Bronze statt Kupfer. */
+  --accent3: #a35c14;
+  --accent3-rgb: 163,92,20;
+  --accent-text: #181cea;
+
   --hero-1: #eef1ff;
   --hero-2: #e6e9fb;
   --hero-3: #d8ddf7;
@@ -1046,7 +1068,7 @@ a.hero-float-chip:focus-visible {
 section { padding: 90px 48px; max-width: 1200px; margin: 0 auto; }
 
 .section-tag {
-  color: var(--accent);
+  color: var(--accent3);
   font-size: 0.78rem;
   letter-spacing: 3px;
   text-transform: uppercase;
@@ -1265,7 +1287,7 @@ section { padding: 90px 48px; max-width: 1200px; margin: 0 auto; }
   align-items: center;
   gap: 16px;
   padding: 28px 20px;
-  background: linear-gradient(145deg, rgba(var(--surface-rgb),0.72), rgba(var(--bg-rgb),0.88));
+  background: linear-gradient(calc(var(--lw, 325deg) + 180deg), rgba(var(--surface-rgb),0.72), rgba(var(--bg-rgb),0.88));
   border: 1px solid rgba(var(--accent-rgb),0.22);
   border-radius: 16px;
   transition: transform 0.2s ease, border-color 0.2s ease;
@@ -1992,7 +2014,7 @@ html[dir="rtl"] .faq-question { text-align: right; }
   text-align: center;
   backdrop-filter: blur(18px) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
-  transition: border-color 0.3s, transform 0.15s ease-out, box-shadow 0.3s;
+  transition: border-color 0.3s, transform 0.15s ease-out, box-shadow 0.08s linear;
 }
 
 .why-card:hover {
@@ -2494,7 +2516,7 @@ html[dir="rtl"] .form-group select {
   background: rgba(var(--accent-rgb),0.14);
   border: 1.5px solid rgba(var(--accent-rgb),0.5);
   border-radius: 24px;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 600;
@@ -3745,7 +3767,7 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
 }
 
 .why-card {
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  transition: transform 0.3s ease, box-shadow 0.08s linear, border-color 0.3s ease;
 }
 .why-card:hover {
   box-shadow: 0 0 24px rgba(var(--accent2-rgb), 0.25), 0 16px 40px -10px rgba(0,0,0,0.35);
@@ -3885,7 +3907,7 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   width: 100%;
   padding: 9px 14px;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1.5px solid rgba(var(--accent-rgb), 0.55);
   border-radius: 10px;
   font-size: 0.8rem;
@@ -3960,7 +3982,7 @@ html[dir="rtl"] .checkout-close { right: auto; left: 18px; }
   width: 100%;
   padding: 9px 14px;
   background: rgba(var(--accent-rgb),0.16);
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1.5px solid rgba(var(--accent-rgb),0.4);
   border-radius: 10px;
   font-size: 0.8rem;
@@ -4607,13 +4629,13 @@ html[dir="rtl"] .berater-back { direction: rtl; }
   font-size: 2.7rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--accent);
+  color: var(--accent3);
   font-variant-numeric: tabular-nums;
   letter-spacing: -1px;
   transition: text-shadow 0.3s ease, transform 0.3s ease;
 }
 .berater-zaehler-zahl.zaehlt {
-  text-shadow: 0 0 26px rgba(var(--accent-rgb), 0.55);
+  text-shadow: 0 0 26px rgba(var(--accent3-rgb), 0.55);
   transform: scale(1.06);
 }
 .berater-zaehler-text {
@@ -5749,3 +5771,977 @@ a.brand-finder-device {
 .anim-rest::after {
   animation-play-state: paused !important;
 }
+
+/* ── EINE LAMPE FUER DIE GANZE SEITE ───────────────────────────────────────
+   Bisher trug jede Glaskarte denselben Glanz oben und denselben Schatten
+   unten - egal, wo sie stand. Das ist der Grund, warum solche Seiten wie
+   ein Stapel Bilder wirken und nicht wie ein Raum: In einem Raum zeigen
+   alle Lichter und alle Schatten in dieselbe Richtung, und zwar in die,
+   die von der Lampe wegfuehrt.
+
+   Das Skript schreibt auf jede sichtbare Karte drei Werte:
+     --lx, --ly  Einheitsvektor von der Kartenmitte zur Lampe (y zeigt nach
+                 unten, wie in CSS ueblich)
+     --lnah      0 fern, 1 nah - daran haengt, wie hart das Licht trifft
+     --lw        derselbe Vektor als Winkel, fuer Verlaeufe
+   Die Karte rechnet daraus selbst. Der Glanz sitzt auf der Seite zur
+   Lampe, deshalb steht im inset-Schatten ein Minus: ein inset-Schatten
+   zeigt die Kante gegenueber seinem Versatz. Der Schlagschatten faellt in
+   dieselbe Richtung wie der Versatz, also von der Lampe weg.
+
+   Standard ist ein Licht ueber der Seitenmitte. Wer kein Zeigegeraet hat
+   (Handy) oder weniger Bewegung wuenscht, sieht genau dieses ruhige Licht
+   von oben - also das, was das Auge ohnehin erwartet. */
+:root {
+  --lx: 0;
+  --ly: -1;
+  --lnah: 0.2;
+  --lw: 0deg;
+}
+
+.glas-licht {
+  box-shadow:
+    /* Die helle Sichel auf der Seite, die zur Lampe zeigt. */
+    inset calc(var(--lx) * -2.2px) calc(var(--ly) * -2.2px) 0 0
+      rgba(255,255,255, calc(var(--glass-hi-a) * (0.30 + 0.95 * var(--lnah)))),
+    /* Ein zweiter, weicher Schein gleich dahinter. Eine harte Linie allein
+       sieht nach Strich aus, erst der weiche Saum daneben nach Licht. */
+    inset calc(var(--lx) * -10px) calc(var(--ly) * -10px) 22px -12px
+      rgba(255,255,255, calc(var(--glass-hi-a) * (0.18 + 0.70 * var(--lnah)))),
+    /* Die dunkle Sichel gegenueber - ohne sie bleibt die Karte flach. */
+    inset calc(var(--lx) * 14px) calc(var(--ly) * 14px) 22px -8px
+      rgba(var(--glass-shade), calc(var(--glass-shade-a) * (0.85 + 0.55 * var(--lnah)))),
+    /* Der Schlagschatten faellt von der Lampe weg und wird kuerzer, je
+       naeher sie steht. */
+    calc(var(--lx) * -18px) calc(var(--ly) * -18px) 28px -12px
+      rgba(var(--glass-shade), calc(var(--glass-shade-a) * (0.45 + 0.75 * var(--lnah))));
+}
+
+/* Die Markenkachel ist klein, und auf der Wand stehen 46 davon. Jeder
+   Schatten wird bei jeder Zeigerbewegung neu gezeichnet, deshalb bekommt
+   sie nur zwei statt vier - die feinen Saeume sieht man auf 200px ohnehin
+   nicht. */
+.brand-tile.glas-licht {
+  box-shadow:
+    inset calc(var(--lx) * -2px) calc(var(--ly) * -2px) 0 0
+      rgba(255,255,255, calc(var(--glass-hi-a) * (0.30 + 0.95 * var(--lnah)))),
+    calc(var(--lx) * -12px) calc(var(--ly) * -12px) 18px -10px
+      rgba(var(--glass-shade), calc(var(--glass-shade-a) * (0.45 + 0.75 * var(--lnah))));
+}
+
+/* Wo eine Karte beim Zeigen ihren eigenen Schein setzt (.why-card), gewinnt
+   der: ihre :hover-Regel ist spezifischer als diese hier. Das ist gewollt -
+   die Karte unter dem Zeiger steht ohnehin direkt unter der Lampe. */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Das Licht bleibt - nur wandert es nicht mehr mit dem Zeiger. */
+  .glas-licht { --lnah: 0.2; }
+}
+
+/* ── DAS GERAET STEIGT AUS DER KUGEL ───────────────────────────────────────
+   Die einzige Bewegung auf der Seite, die nicht von einer Uhr getrieben
+   wird, sondern vom Rollbalken: animation-timeline: scroll(). Der Fortschritt
+   der Animation ist die Rollstrecke, also fuehrt der Besucher sie selbst -
+   vor und zurueck, so schnell oder langsam er will.
+
+   Ohne scroll-gebundene Animationen waere das Bild sonst ein Standbild
+   mitten auf der Kugel. Deshalb liegt alles in @supports, und ohne
+   Unterstuetzung bleibt es schlicht verborgen: die Kugel sieht dann aus
+   wie bisher, und niemand merkt, dass etwas fehlt.
+
+   z-index 1 wie die Kugel, aber spaeter im Quelltext - so liegt das Geraet
+   vor der Kugel und hinter der Schrift (.hero-content hat 2). */
+.hero-geraet { display: none; }
+
+/* Wohin mit dem Geraet? Gemessen ist die Waagerechte der Waagerechten
+   besetzt: links und rechts stehen die schwebenden Karten, in der Mitte
+   Schrift und Knoepfe. Frei ist nur das untere Drittel der Waagerechten,
+   unterhalb der Knoepfe - und genau dort gehoert es hin, denn die
+   Ueberschrift sagt "From Our Shelves to Your Bench". Das Geraet steigt
+   aus der Kugel, schwingt nach oben und setzt sich unten ab: es kommt vom
+   Regal auf die Bank. Unter 1180px ist auch dieser Streifen zu schmal. */
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 1180px) and (prefers-reduced-motion: no-preference) {
+    .hero-geraet {
+      display: block;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: clamp(200px, 17vw, 250px);
+      height: auto;
+      z-index: 1;
+      pointer-events: none;
+      transform-origin: 50% 80%;
+      will-change: transform, opacity;
+      /* Der Schatten macht aus dem Ausschnitt einen Koerper, der ueber der
+         Kugel steht statt auf ihr zu kleben. */
+      filter: drop-shadow(0 30px 34px rgba(0,0,0,0.55));
+      animation: geraet-steigt linear both;
+      animation-timeline: scroll(root block);
+      /* Die Strecke, nicht der Anteil: nach gut einer halben Bildschirmhoehe
+         steht das Geraet ganz draussen. Prozente wuerden sich auf die ganze
+         Seite beziehen - bei 40 Bildschirmen Laenge waere davon nichts zu
+         sehen. */
+      animation-range: 0 46vh;
+    }
+
+    /* Die Kugel tritt zurueck, waehrend das Geraet heraussteigt - sonst
+       sehen beide gleich wichtig aus. Ihr Schweben laeuft weiter, nur das
+       Verblassen haengt am Rollbalken: daher zwei Animationen und zwei
+       Zeitachsen, die der Reihe nach zugeordnet werden. */
+    .hero-orb {
+      animation: orbDrift 20s ease-in-out infinite, orb-tritt-zurueck linear both;
+      animation-timeline: auto, scroll(root block);
+      animation-range: normal, 0 46vh;
+    }
+  }
+
+  @keyframes geraet-steigt {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 6%) scale(0.22) rotate(-12deg);
+    }
+    /* Auf dem Weg nach unten kreuzt das Geraet den Absatz und die Knoepfe.
+       Dort bleibt es halbdurchsichtig - erst auf der freien Flaeche wird
+       es ganz da. So steht nie Bild vor Schrift, und die Bewegung wirkt
+       obendrein, als trete das Geraet aus dem Nebel. */
+    30% { opacity: 0.3; }
+    58% {
+      opacity: 0.6;
+      transform: translate(calc(-50% + 13vw), 38%) scale(0.66) rotate(-2deg);
+    }
+    to {
+      opacity: 1;
+      /* 20vw nach rechts und tief genug, dass die Knoepfe frei bleiben:
+         gemessen steht die Oberkante des Geraets bei 1440px acht Pixel
+         unter der Knopfreihe und bei 1920px sechzig. */
+      transform: translate(calc(-50% + 20vw), 92%) scale(1) rotate(5deg);
+    }
+  }
+
+  @keyframes orb-tritt-zurueck {
+    from { opacity: 1; }
+    to   { opacity: 0.42; }
+  }
+}
+
+/* ── DIE RUECKSEITE DES FOTOS ──────────────────────────────────────────────
+   Auf jedem echten Laborgeraet klebt hinten ein Typenschild: Hersteller,
+   Modellnummer, ein Strich, der Name dessen, der es geliefert hat. Genau das
+   steht hier auf der Rueckseite des Fotos. Gedreht wird nur das Bild, nicht
+   die ganze Karte - sonst waeren Name, Beschreibung und die beiden Knoepfe
+   waehrend der Drehung nicht mehr anzuklicken.
+
+   Die Tiefe kommt aus perspective am Rahmen; ohne sie waere rotateY nur
+   eine Stauchung. preserve-3d haelt die beiden Seiten im selben Raum,
+   backface-visibility blendet jeweils die abgewandte aus. */
+.karten-dreh {
+  perspective: 760px;
+  display: block;
+  position: relative;
+}
+
+.karten-dreh-flaeche {
+  display: block;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 0.75, 0.28, 1);
+}
+
+/* Gedreht wird auf Knopfdruck, nicht beim blossen Darueberfahren. Auf dem
+   Foto liegt schon die Lupe: beides am selben Zeiger haette geheissen, dass
+   eines von beiden weichen muss. Der Knopf trennt sie sauber - und bringt
+   das Schild obendrein auf Geraete ohne Maus, wo ein Schwebezustand gar
+   nicht vorkommt. */
+.karten-dreh.ist-gedreht .karten-dreh-flaeche {
+  transform: rotateY(180deg);
+}
+
+/* Solange das Schild vorn liegt, ist das Foto fuer den Zeiger nicht da -
+   sonst spannte die Lupe ein Bild auf, das abgewandt steht. */
+.karten-dreh.ist-gedreht .karten-dreh-vorn {
+  pointer-events: none;
+}
+
+.plakette-knopf {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  border-radius: 50%;
+  background: rgba(var(--bg-rgb), 0.74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--accent-text);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.22s ease, transform 0.22s ease, background 0.22s ease;
+}
+
+.mini-item-card:hover .plakette-knopf,
+.plakette-knopf:focus-visible,
+.karten-dreh.ist-gedreht .plakette-knopf {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.plakette-knopf:hover,
+.plakette-knopf:focus-visible {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.plakette-knopf svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Auf einem Finger gibt es kein Darueberfahren: dort steht der Knopf
+   dauerhaft da, sonst waere das Schild unerreichbar. */
+@media (hover: none) {
+  .plakette-knopf { opacity: 1; transform: scale(1); }
+}
+
+.karten-dreh-vorn,
+.karten-dreh-hinten {
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.karten-dreh-hinten {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 12px;
+  text-align: center;
+  /* Gebuerstetes Metall: zwei Verlaeufe uebereinander, der schmale quer
+     darueber ist der Lichtstreifen, den eine geschliffene Platte wirft. */
+  background:
+    linear-gradient(118deg, transparent 38%, rgba(255,255,255,0.10) 50%, transparent 62%),
+    linear-gradient(160deg, #2b3055, #171a36 58%, #232748);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.10),
+    inset 0 1px 0 rgba(255,255,255,0.14);
+}
+
+/* Die Modellnummer ist lateinisch, auch mitten im arabischen Satz. */
+.plakette-marke,
+.plakette-modell,
+.plakette-fuss {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* .mini-item-card span faerbt weiter oben jeden span in der Karte weiss.
+   Deshalb braucht das Schild denselben Aufbau: ein Klassenname allein
+   verliert gegen Klasse plus Typ. */
+.karten-dreh-hinten .plakette-marke {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent3);
+}
+
+.karten-dreh-hinten .plakette-modell {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+  overflow-wrap: anywhere;
+  /* Eingraviert wirkt Schrift durch den hellen Saum unter dem dunklen
+     Buchstaben, nicht durch eine andere Farbe. */
+  text-shadow: 0 1px 0 rgba(0,0,0,0.6), 0 -1px 0 rgba(255,255,255,0.12);
+}
+
+.plakette-linie {
+  width: 54%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.34), transparent);
+}
+
+.karten-dreh-hinten .plakette-fuss {
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(var(--text-soft-rgb), 0.72);
+}
+
+/* Wer weniger Bewegung wuenscht, sieht das Schild ohne die Drehung. */
+@media (prefers-reduced-motion: reduce) {
+  .karten-dreh-flaeche { transition: none; }
+}
+
+/* Waehrend das Foto zum Fenster fliegt, darf nichts gedreht sein: der Flug
+   misst das Bild, und eine halb gedrehte Flaeche misst sich falsch. */
+.mini-item-card.dreht-nicht .karten-dreh-flaeche {
+  transition: none;
+  transform: none;
+}
+
+/* ── DIE SEITE NIMMT DIE FARBE IHRER MARKE AN ──────────────────────────────
+   Steht am <html> einer Marken- oder Geraeteseite data-marke, dann wechselt
+   der Akzent auf den Ton, der im Logo dieser Marke steckt. Jeder Ton ist so
+   gerechnet, dass er genau so stark leuchtet wie das Indigo, das sonst hier
+   stuende - damit bleibt jeder Kontrastwert, wie er war, und aus einem
+   gelben Logo wird kein blendender Knopf.
+
+   Der Block darunter wird von build.js erzeugt. Von Hand geaendert waere er
+   beim naechsten Build wieder weg. Die Quelle ist data/marken-farben.json. */
+/* >>> MARKENFARBEN - erzeugt von build.js, nicht von Hand aendern <<< */
+
+html[data-marke="axis"] {
+  --accent: #db3d30;
+  --accent-rgb: 219,61,48;
+  --accent-hover: #e5746b;
+  --accent2: #edb778;
+  --accent2-rgb: 237,183,120;
+  --cta-1: #db3d30;
+  --cta-2: #9a251b;
+  --accent-text: #eea49e;
+}
+html[data-marke="axis"][data-theme="light"] {
+  --accent: #b52b20;
+  --accent-rgb: 181,43,32;
+  --accent-hover: #902219;
+  --accent2: #bf731a;
+  --accent2-rgb: 191,115,26;
+  --accent-text: #8f2219;
+}
+html[data-marke="biobase"] {
+  --accent: #4b70df;
+  --accent-rgb: 75,112,223;
+  --accent-hover: #7692e7;
+  --accent2: #c6b9f5;
+  --accent2-rgb: 198,185,245;
+  --cta-1: #4b70df;
+  --cta-2: #2147b9;
+  --accent-text: #a2b5ef;
+}
+html[data-marke="biobase"][data-theme="light"] {
+  --accent: #2753d9;
+  --accent-rgb: 39,83,217;
+  --accent-hover: #1e42ad;
+  --accent2: #8c71ec;
+  --accent2-rgb: 140,113,236;
+  --accent-text: #1e41aa;
+}
+html[data-marke="kimyalab"] {
+  --accent: #dc3846;
+  --accent-rgb: 220,56,70;
+  --accent-hover: #e6727b;
+  --accent2: #f0b48f;
+  --accent2-rgb: 240,180,143;
+  --cta-1: #dc3846;
+  --cta-2: #9e1c27;
+  --accent-text: #efa2a8;
+}
+html[data-marke="kimyalab"][data-theme="light"] {
+  --accent: #ba212e;
+  --accent-rgb: 186,33,46;
+  --accent-hover: #941a24;
+  --accent2: #d6641d;
+  --accent2-rgb: 214,100,29;
+  --accent-text: #921a24;
+}
+html[data-marke="az-instrument"] {
+  --accent: #b85f20;
+  --accent-rgb: 184,95,32;
+  --accent-hover: #dc7d39;
+  --accent2: #d8c21d;
+  --accent2-rgb: 216,194,29;
+  --cta-1: #b85f20;
+  --cta-2: #7e4116;
+  --accent-text: #e8a97c;
+}
+html[data-marke="az-instrument"][data-theme="light"] {
+  --accent: #944d1a;
+  --accent-rgb: 148,77,26;
+  --accent-hover: #753d15;
+  --accent2: #958614;
+  --accent2-rgb: 149,134,20;
+  --accent-text: #743c14;
+}
+html[data-marke="thermomac"] {
+  --accent: #db3c32;
+  --accent-rgb: 219,60,50;
+  --accent-hover: #e5746c;
+  --accent2: #edb77a;
+  --accent2-rgb: 237,183,122;
+  --cta-1: #db3c32;
+  --cta-2: #9b231b;
+  --accent-text: #eea39f;
+}
+html[data-marke="thermomac"][data-theme="light"] {
+  --accent: #b62920;
+  --accent-rgb: 182,41,32;
+  --accent-hover: #91211a;
+  --accent2: #c1721a;
+  --accent2-rgb: 193,114,26;
+  --accent-text: #8f2119;
+}
+html[data-marke="atago"] {
+  --accent: #2e76da;
+  --accent-rgb: 46,118,218;
+  --accent-hover: #6197e3;
+  --accent2: #bebbf6;
+  --accent2-rgb: 190,187,246;
+  --cta-1: #2e76da;
+  --cta-2: #1b509a;
+  --accent-text: #94b9ec;
+}
+html[data-marke="atago"][data-theme="light"] {
+  --accent: #205eb5;
+  --accent-rgb: 32,94,181;
+  --accent-hover: #194b90;
+  --accent2: #7d77ec;
+  --accent2-rgb: 125,119,236;
+  --accent-text: #194a8e;
+}
+html[data-marke="beyanlab"] {
+  --accent: #1d81a2;
+  --accent-rgb: 29,129,162;
+  --accent-hover: #24a1cb;
+  --accent2: #acc0f4;
+  --accent2-rgb: 172,192,244;
+  --cta-1: #1d81a2;
+  --cta-2: #14586f;
+  --accent-text: #61c3e3;
+}
+html[data-marke="beyanlab"][data-theme="light"] {
+  --accent: #176883;
+  --accent-rgb: 23,104,131;
+  --accent-hover: #125268;
+  --accent2: #5881e8;
+  --accent2-rgb: 88,129,232;
+  --accent-text: #125166;
+}
+html[data-marke="3nh"] {
+  --accent: #1d81a2;
+  --accent-rgb: 29,129,162;
+  --accent-hover: #24a1cb;
+  --accent2: #acc0f4;
+  --accent2-rgb: 172,192,244;
+  --cta-1: #1d81a2;
+  --cta-2: #14586f;
+  --accent-text: #61c3e3;
+}
+html[data-marke="3nh"][data-theme="light"] {
+  --accent: #176883;
+  --accent-rgb: 23,104,131;
+  --accent-hover: #125268;
+  --accent2: #5881e8;
+  --accent2-rgb: 88,129,232;
+  --accent-text: #125166;
+}
+html[data-marke="across-bio"] {
+  --accent: #736acf;
+  --accent-rgb: 115,106,207;
+  --accent-hover: #938dda;
+  --accent2: #d3b5eb;
+  --accent2-rgb: 211,181,235;
+  --cta-1: #736acf;
+  --cta-2: #473cbd;
+  --accent-text: #b5b1e6;
+}
+html[data-marke="across-bio"][data-theme="light"] {
+  --accent: #584ec6;
+  --accent-rgb: 88,78,198;
+  --accent-hover: #4339b0;
+  --accent2: #a66bd7;
+  --accent2-rgb: 166,107,215;
+  --accent-text: #4238ae;
+}
+html[data-marke="allsheng"] {
+  --accent: #287db8;
+  --accent-rgb: 40,125,184;
+  --accent-hover: #489cd8;
+  --accent2: #b6bef2;
+  --accent2-rgb: 182,190,242;
+  --cta-1: #287db8;
+  --cta-2: #1b557e;
+  --accent-text: #85bde5;
+}
+html[data-marke="allsheng"][data-theme="light"] {
+  --accent: #206595;
+  --accent-rgb: 32,101,149;
+  --accent-hover: #195076;
+  --accent2: #6e7ce6;
+  --accent2-rgb: 110,124,230;
+  --accent-text: #194f74;
+}
+html[data-marke="bemis"] {
+  --accent: #db3b36;
+  --accent-rgb: 219,59,54;
+  --accent-hover: #e6736f;
+  --accent2: #eeb67f;
+  --accent2-rgb: 238,182,127;
+  --cta-1: #db3b36;
+  --cta-2: #9d201c;
+  --accent-text: #eea3a1;
+}
+html[data-marke="bemis"][data-theme="light"] {
+  --accent: #b82521;
+  --accent-rgb: 184,37,33;
+  --accent-hover: #931e1a;
+  --accent2: #c5701b;
+  --accent2-rgb: 197,112,27;
+  --accent-text: #911d1a;
+}
+html[data-marke="biomatik"] {
+  --accent: #227cc0;
+  --accent-rgb: 34,124,192;
+  --accent-hover: #459cde;
+  --accent2: #b7bdf5;
+  --accent2-rgb: 183,189,245;
+  --cta-1: #227cc0;
+  --cta-2: #175584;
+  --accent-text: #83bde9;
+}
+html[data-marke="biomatik"][data-theme="light"] {
+  --accent: #1b649b;
+  --accent-rgb: 27,100,155;
+  --accent-hover: #164f7b;
+  --accent2: #6e7beb;
+  --accent2-rgb: 110,123,235;
+  --accent-text: #154e79;
+}
+html[data-marke="borosil"] {
+  --accent: #217cbd;
+  --accent-rgb: 33,124,189;
+  --accent-hover: #419cdd;
+  --accent2: #b6bdf5;
+  --accent2-rgb: 182,189,245;
+  --cta-1: #217cbd;
+  --cta-2: #175581;
+  --accent-text: #80bde9;
+}
+html[data-marke="borosil"][data-theme="light"] {
+  --accent: #1b6499;
+  --accent-rgb: 27,100,153;
+  --accent-hover: #154f79;
+  --accent2: #6d7beb;
+  --accent2-rgb: 109,123,235;
+  --accent-text: #154e77;
+}
+html[data-marke="carlo-erba"] {
+  --accent: #db355e;
+  --accent-rgb: 219,53,94;
+  --accent-hover: #e6708d;
+  --accent2: #f2b2a0;
+  --accent2-rgb: 242,178,160;
+  --cta-1: #db355e;
+  --cta-2: #9d1c3c;
+  --accent-text: #eea1b4;
+}
+html[data-marke="carlo-erba"][data-theme="light"] {
+  --accent: #b82046;
+  --accent-rgb: 184,32,70;
+  --accent-hover: #931a38;
+  --accent2: #e35831;
+  --accent2-rgb: 227,88,49;
+  --accent-text: #911a37;
+}
+html[data-marke="dycron"] {
+  --accent: #c55159;
+  --accent-rgb: 197,81,89;
+  --accent-hover: #d47d82;
+  --accent2: #e3b89b;
+  --accent2-rgb: 227,184,155;
+  --cta-1: #c55159;
+  --cta-2: #903036;
+  --accent-text: #e2a8ab;
+}
+html[data-marke="dycron"][data-theme="light"] {
+  --accent: #a9383f;
+  --accent-rgb: 169,56,63;
+  --accent-hover: #862d32;
+  --accent2: #c47037;
+  --accent2-rgb: 196,112,55;
+  --accent-text: #852c32;
+}
+html[data-marke="elitech"] {
+  --accent: #217cbd;
+  --accent-rgb: 33,124,189;
+  --accent-hover: #419cdd;
+  --accent2: #b6bdf5;
+  --accent2-rgb: 182,189,245;
+  --cta-1: #217cbd;
+  --cta-2: #175582;
+  --accent-text: #81bde9;
+}
+html[data-marke="elitech"][data-theme="light"] {
+  --accent: #1b6499;
+  --accent-rgb: 27,100,153;
+  --accent-hover: #154f79;
+  --accent2: #6d7beb;
+  --accent2-rgb: 109,123,235;
+  --accent-text: #154e77;
+}
+html[data-marke="gmd"] {
+  --accent: #2d79cc;
+  --accent-rgb: 45,121,204;
+  --accent-hover: #5d99db;
+  --accent2: #bcbcf3;
+  --accent2-rgb: 188,188,243;
+  --cta-1: #2d79cc;
+  --cta-2: #1f528c;
+  --accent-text: #92bae7;
+}
+html[data-marke="gmd"][data-theme="light"] {
+  --accent: #2461a5;
+  --accent-rgb: 36,97,165;
+  --accent-hover: #1d4d83;
+  --accent2: #7879e7;
+  --accent2-rgb: 120,121,231;
+  --accent-text: #1c4c81;
+}
+html[data-marke="greinorm"] {
+  --accent: #6b68e3;
+  --accent-rgb: 107,104,227;
+  --accent-hover: #8e8bea;
+  --accent2: #d4b4f4;
+  --accent2-rgb: 212,180,244;
+  --cta-1: #6b68e3;
+  --cta-2: #3833da;
+  --accent-text: #b2b0f1;
+}
+html[data-marke="greinorm"][data-theme="light"] {
+  --accent: #4e49de;
+  --accent-rgb: 78,73,222;
+  --accent-hover: #2f2ad8;
+  --accent2: #a766e9;
+  --accent2-rgb: 167,102,233;
+  --accent-text: #2d28d8;
+}
+html[data-marke="hamilton"] {
+  --accent: #5273d1;
+  --accent-rgb: 82,115,209;
+  --accent-hover: #7a93db;
+  --accent2: #c5baf0;
+  --accent2-rgb: 197,186,240;
+  --cta-1: #5273d1;
+  --cta-2: #2c4ba5;
+  --accent-text: #a4b6e7;
+}
+html[data-marke="hamilton"][data-theme="light"] {
+  --accent: #3459c2;
+  --accent-rgb: 52,89,194;
+  --accent-hover: #29469a;
+  --accent2: #8b75e0;
+  --accent2-rgb: 139,117,224;
+  --accent-text: #294598;
+}
+html[data-marke="kirgen"] {
+  --accent: #4c71db;
+  --accent-rgb: 76,113,219;
+  --accent-hover: #7693e4;
+  --accent2: #c5b9f4;
+  --accent2-rgb: 197,185,244;
+  --cta-1: #4c71db;
+  --cta-2: #2448b2;
+  --accent-text: #a2b5ec;
+}
+html[data-marke="kirgen"][data-theme="light"] {
+  --accent: #2a55d2;
+  --accent-rgb: 42,85,210;
+  --accent-hover: #2144a7;
+  --accent2: #8b72e9;
+  --accent2-rgb: 139,114,233;
+  --accent-text: #2143a4;
+}
+html[data-marke="lactoscan"] {
+  --accent: #dc3846;
+  --accent-rgb: 220,56,70;
+  --accent-hover: #e6727b;
+  --accent2: #f0b48f;
+  --accent2-rgb: 240,180,143;
+  --cta-1: #dc3846;
+  --cta-2: #9e1c27;
+  --accent-text: #efa2a9;
+}
+html[data-marke="lactoscan"][data-theme="light"] {
+  --accent: #ba212e;
+  --accent-rgb: 186,33,46;
+  --accent-hover: #941a25;
+  --accent2: #d6641d;
+  --accent2-rgb: 214,100,29;
+  --accent-text: #921a24;
+}
+html[data-marke="macherey-nagel"] {
+  --accent: #2c76da;
+  --accent-rgb: 44,118,218;
+  --accent-hover: #5f97e3;
+  --accent2: #bdbbf6;
+  --accent2-rgb: 189,187,246;
+  --cta-1: #2c76da;
+  --cta-2: #1b5098;
+  --accent-text: #93b9ec;
+}
+html[data-marke="macherey-nagel"][data-theme="light"] {
+  --accent: #205fb3;
+  --accent-rgb: 32,95,179;
+  --accent-hover: #194b8e;
+  --accent2: #7c77ec;
+  --accent2-rgb: 124,119,236;
+  --accent-text: #194a8c;
+}
+html[data-marke="marienfeld-superior"] {
+  --accent: #1e80ab;
+  --accent-rgb: 30,128,171;
+  --accent-hover: #269fd5;
+  --accent2: #b0bff4;
+  --accent2-rgb: 176,191,244;
+  --cta-1: #1e80ab;
+  --cta-2: #155775;
+  --accent-text: #6ec1e5;
+}
+html[data-marke="marienfeld-superior"][data-theme="light"] {
+  --accent: #18678a;
+  --accent-rgb: 24,103,138;
+  --accent-hover: #13516d;
+  --accent2: #607fe9;
+  --accent2-rgb: 96,127,233;
+  --accent-text: #13506c;
+}
+html[data-marke="merck-2"] {
+  --accent: #217cbd;
+  --accent-rgb: 33,124,189;
+  --accent-hover: #419cdd;
+  --accent2: #b6bdf5;
+  --accent2-rgb: 182,189,245;
+  --cta-1: #217cbd;
+  --cta-2: #175581;
+  --accent-text: #80bde9;
+}
+html[data-marke="merck-2"][data-theme="light"] {
+  --accent: #1b6499;
+  --accent-rgb: 27,100,153;
+  --accent-hover: #154f79;
+  --accent2: #6d7ceb;
+  --accent2-rgb: 109,124,235;
+  --accent-text: #154e77;
+}
+html[data-marke="ohaus"] {
+  --accent: #db355f;
+  --accent-rgb: 219,53,95;
+  --accent-hover: #e6708d;
+  --accent2: #f2b2a0;
+  --accent2-rgb: 242,178,160;
+  --cta-1: #db355f;
+  --cta-2: #9d1c3c;
+  --accent-text: #eea1b4;
+}
+html[data-marke="ohaus"][data-theme="light"] {
+  --accent: #b82046;
+  --accent-rgb: 184,32,70;
+  --accent-hover: #931a38;
+  --accent2: #e35831;
+  --accent2-rgb: 227,88,49;
+  --accent-text: #911a37;
+}
+html[data-marke="oxoid"] {
+  --accent: #da3d30;
+  --accent-rgb: 218,61,48;
+  --accent-hover: #e5746b;
+  --accent2: #edb777;
+  --accent2-rgb: 237,183,119;
+  --cta-1: #da3d30;
+  --cta-2: #9a251b;
+  --accent-text: #eea49e;
+}
+html[data-marke="oxoid"][data-theme="light"] {
+  --accent: #b52b20;
+  --accent-rgb: 181,43,32;
+  --accent-hover: #902219;
+  --accent2: #bf731a;
+  --accent2-rgb: 191,115,26;
+  --accent-text: #8e2219;
+}
+html[data-marke="palintest"] {
+  --accent: #1f80a8;
+  --accent-rgb: 31,128,168;
+  --accent-hover: #27a0d2;
+  --accent2: #afbff3;
+  --accent2-rgb: 175,191,243;
+  --cta-1: #1f80a8;
+  --cta-2: #155773;
+  --accent-text: #6dc1e4;
+}
+html[data-marke="palintest"][data-theme="light"] {
+  --accent: #196788;
+  --accent-rgb: 25,103,136;
+  --accent-hover: #14526b;
+  --accent2: #5f7fe8;
+  --accent2-rgb: 95,127,232;
+  --accent-text: #14516a;
+}
+html[data-marke="qsonica"] {
+  --accent: #207eb4;
+  --accent-rgb: 32,126,180;
+  --accent-hover: #339edb;
+  --accent2: #b3bef5;
+  --accent2-rgb: 179,190,245;
+  --cta-1: #207eb4;
+  --cta-2: #16567b;
+  --accent-text: #78bfe7;
+}
+html[data-marke="qsonica"][data-theme="light"] {
+  --accent: #1a6691;
+  --accent-rgb: 26,102,145;
+  --accent-hover: #145073;
+  --accent2: #677dea;
+  --accent2-rgb: 103,125,234;
+  --accent-text: #144f71;
+}
+html[data-marke="rocker"] {
+  --accent: #217cbd;
+  --accent-rgb: 33,124,189;
+  --accent-hover: #419cdd;
+  --accent2: #b6bdf5;
+  --accent2-rgb: 182,189,245;
+  --cta-1: #217cbd;
+  --cta-2: #175581;
+  --accent-text: #80bde9;
+}
+html[data-marke="rocker"][data-theme="light"] {
+  --accent: #1b6499;
+  --accent-rgb: 27,100,153;
+  --accent-hover: #154f79;
+  --accent2: #6d7beb;
+  --accent2-rgb: 109,123,235;
+  --accent-text: #154e77;
+}
+html[data-marke="schneider"] {
+  --accent: #1d81a2;
+  --accent-rgb: 29,129,162;
+  --accent-hover: #24a1cb;
+  --accent2: #acc0f4;
+  --accent2-rgb: 172,192,244;
+  --cta-1: #1d81a2;
+  --cta-2: #14586f;
+  --accent-text: #61c3e3;
+}
+html[data-marke="schneider"][data-theme="light"] {
+  --accent: #176883;
+  --accent-rgb: 23,104,131;
+  --accent-hover: #125268;
+  --accent2: #5881e8;
+  --accent2-rgb: 88,129,232;
+  --accent-text: #125166;
+}
+html[data-marke="seficol"] {
+  --accent: #db3d31;
+  --accent-rgb: 219,61,49;
+  --accent-hover: #e5746b;
+  --accent2: #edb778;
+  --accent2-rgb: 237,183,120;
+  --cta-1: #db3d31;
+  --cta-2: #9b241b;
+  --accent-text: #eea49e;
+}
+html[data-marke="seficol"][data-theme="light"] {
+  --accent: #b62b20;
+  --accent-rgb: 182,43,32;
+  --accent-hover: #91221a;
+  --accent2: #c0731a;
+  --accent2-rgb: 192,115,26;
+  --accent-text: #8f2119;
+}
+html[data-marke="simax"] {
+  --accent: #1d81a2;
+  --accent-rgb: 29,129,162;
+  --accent-hover: #24a1cb;
+  --accent2: #acc0f4;
+  --accent2-rgb: 172,192,244;
+  --cta-1: #1d81a2;
+  --cta-2: #14586f;
+  --accent-text: #61c3e3;
+}
+html[data-marke="simax"][data-theme="light"] {
+  --accent: #176883;
+  --accent-rgb: 23,104,131;
+  --accent-hover: #125268;
+  --accent2: #5881e8;
+  --accent2-rgb: 88,129,232;
+  --accent-text: #125166;
+}
+html[data-marke="solvay"] {
+  --accent: #1d80a7;
+  --accent-rgb: 29,128,167;
+  --accent-hover: #25a0d0;
+  --accent2: #aec0f4;
+  --accent2-rgb: 174,192,244;
+  --cta-1: #1d80a7;
+  --cta-2: #145872;
+  --accent-text: #68c2e4;
+}
+html[data-marke="solvay"][data-theme="light"] {
+  --accent: #186786;
+  --accent-rgb: 24,103,134;
+  --accent-hover: #13526a;
+  --accent2: #5c80e9;
+  --accent2-rgb: 92,128,233;
+  --accent-text: #135169;
+}
+html[data-marke="thermopro"] {
+  --accent: #dc3846;
+  --accent-rgb: 220,56,70;
+  --accent-hover: #e6727b;
+  --accent2: #f0b48f;
+  --accent2-rgb: 240,180,143;
+  --cta-1: #dc3846;
+  --cta-2: #9e1c27;
+  --accent-text: #efa2a8;
+}
+html[data-marke="thermopro"][data-theme="light"] {
+  --accent: #ba212e;
+  --accent-rgb: 186,33,46;
+  --accent-hover: #941a24;
+  --accent2: #d6641d;
+  --accent2-rgb: 214,100,29;
+  --accent-text: #921a24;
+}
+html[data-marke="uni-t"] {
+  --accent: #dc3846;
+  --accent-rgb: 220,56,70;
+  --accent-hover: #e6727b;
+  --accent2: #f0b48f;
+  --accent2-rgb: 240,180,143;
+  --cta-1: #dc3846;
+  --cta-2: #9e1c27;
+  --accent-text: #efa2a9;
+}
+html[data-marke="uni-t"][data-theme="light"] {
+  --accent: #ba212e;
+  --accent-rgb: 186,33,46;
+  --accent-hover: #941a24;
+  --accent2: #d6641d;
+  --accent2-rgb: 214,100,29;
+  --accent-text: #921a24;
+}
+/* <<< MARKENFARBEN >>> */
+

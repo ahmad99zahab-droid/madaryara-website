@@ -258,6 +258,53 @@ function escAttr(text) {
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// Aus data/marken-farben.json, erzeugt von scratchpad/farben-ziehen.js aus
+// den Logos selbst. Fehlt die Datei, bleibt alles beim Blau des Hauses.
+const markenFarben = fs.existsSync('data/marken-farben.json')
+  ? JSON.parse(fs.readFileSync('data/marken-farben.json', 'utf8'))
+  : {};
+
+// Schreibt die Markenregeln in css/style.css zwischen zwei Marken neu.
+// Die Regeln stehen in derselben Datei wie alles andere, damit keine Seite
+// ein zweites Stylesheet laden muss; ohne data-marke am <html> greift
+// keine einzige davon.
+function syncMarkenFarben() {
+  const anfang = '/* >>> MARKENFARBEN - erzeugt von build.js, nicht von Hand aendern <<< */';
+  const ende = '/* <<< MARKENFARBEN >>> */';
+  const datei = 'css/style.css';
+  const alt = fs.readFileSync(datei, 'utf8');
+  const i = alt.indexOf(anfang), j = alt.indexOf(ende);
+  if (i < 0 || j < 0) { console.log('Markenfarben : Marken fehlen in style.css - uebersprungen'); return; }
+
+  const zeilen = [];
+  for (const [seite, f] of Object.entries(markenFarben)) {
+    const k = seite.slice(6, -5);
+    zeilen.push(
+      'html[data-marke="' + k + '"] {',
+      '  --accent: ' + f.dunkel + ';',
+      '  --accent-rgb: ' + f.dunkelRgb + ';',
+      '  --accent-hover: ' + f.dunkelHover + ';',
+      '  --accent2: ' + f.zweiDunkel + ';',
+      '  --accent2-rgb: ' + f.zweiDunkelRgb + ';',
+      '  --cta-1: ' + f.dunkel + ';',
+      '  --cta-2: ' + f.ctaDunkel + ';',
+      '  --accent-text: ' + f.textDunkel + ';',
+      '}',
+      'html[data-marke="' + k + '"][data-theme="light"] {',
+      '  --accent: ' + f.hell + ';',
+      '  --accent-rgb: ' + f.hellRgb + ';',
+      '  --accent-hover: ' + f.hellHover + ';',
+      '  --accent2: ' + f.zweiHell + ';',
+      '  --accent2-rgb: ' + f.zweiHellRgb + ';',
+      '  --accent-text: ' + f.textHell + ';',
+      '}'
+    );
+  }
+  const neu = alt.slice(0, i + anfang.length) + L2('', '', ...zeilen, '') + alt.slice(j);
+  if (neu !== alt) fs.writeFileSync(datei, neu);
+  console.log('Markenfarben :', Object.keys(markenFarben).length, 'Marken,', zeilen.length, 'Zeilen');
+}
+
 function buildDevicePages(index) {
   const vorlageDatei = path.join('templates', 'geraet.html');
   if (!fs.existsSync(vorlageDatei)) {
@@ -333,6 +380,10 @@ function buildDevicePages(index) {
       .split('{{OGIMAGE}}').join(SEITE + d.i)
       .split('{{JSONLD}}').join(JSON.stringify(daten))
       .split('{{BRANDPAGE}}').join(d.p)
+      // Die Kennung faerbt die Seite in den Ton ihrer Marke. Marken ohne
+      // eigene Farbe (einfarbige Logos, Gelbband) bekommen nichts und
+      // bleiben beim Blau des Hauses.
+      .split('{{MARKE}}').join(markenFarben[d.p] ? ' data-marke="' + d.p.slice(6, -5) + '"' : '')
       .split('{{BRAND}}').join(escAttr(marke.name))
       .split('{{MODEL}}').join(escAttr(model || d.n))
       .split('{{NAME}}').join(escAttr(d.n))
@@ -392,6 +443,7 @@ async function run() {
   syncBeraterZahlen(index);
   syncZahlen({ brands: index.brands.length, devices: index.devices.length });
   buildSpinIndex();
+  syncMarkenFarben();
 
   const css = fs.readFileSync('css/style.css', 'utf8');
   const cssOut = new CleanCSS({}).minify(css);

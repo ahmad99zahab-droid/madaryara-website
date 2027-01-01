@@ -3246,3 +3246,263 @@ function runWhileVisible(canvas, drawFrame) {
 
   window.addEventListener('pagehide', aufhoeren);
 })();
+
+
+// ── EINE LAMPE FUER DIE GANZE SEITE ──────────────────────────────────────
+// Das Gegenstueck zur Regel .glas-licht im Stylesheet. Hier wird nur
+// gerechnet, wo die Lampe steht und wie sie zu jeder sichtbaren Karte liegt;
+// wie das aussieht, entscheidet allein das CSS.
+//
+// Drei Dinge halten das billig:
+//   1. Nur Karten, die gerade im Bild sind, werden gerechnet. Der
+//      IntersectionObserver fuehrt die Liste.
+//   2. Die Mitte jeder Karte wird einmal in Seitenkoordinaten gemessen und
+//      beim Rollen nur um scrollY verschoben - kein getBoundingClientRect
+//      pro Frame, das waere ein Layout-Durchlauf pro Karte.
+//   3. Geschrieben wird nur, was sich wirklich geaendert hat, auf zwei
+//      Stellen gerundet. Steht der Zeiger still, laeuft gar nichts.
+(function () {
+  const AUSWAHL = '.berater, .step-card, .faq-item, .why-card, .testimonial-card,'
+                + ' .contact-form, .brand-tile, .hero-float-card';
+  const karten = [...document.querySelectorAll(AUSWAHL)];
+  if (!karten.length) return;
+
+  const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const feinerZeiger = window.matchMedia('(pointer: fine)');
+  karten.forEach((k) => k.classList.add('glas-licht'));
+
+  const mitten = new Map();   // Karte -> Mitte in Seitenkoordinaten
+  const sichtbar = new Set();
+  const zuletzt = new WeakMap();
+
+  function messen() {
+    const ox = window.scrollX, oy = window.scrollY;
+    karten.forEach((k) => {
+      const r = k.getBoundingClientRect();
+      if (!r.width) return;
+      mitten.set(k, { x: r.left + ox + r.width / 2, y: r.top + oy + r.height / 2,
+                      halb: Math.max(r.width, r.height) / 2 });
+    });
+  }
+
+  const beobachter = new IntersectionObserver((eintraege) => {
+    eintraege.forEach((e) => {
+      if (e.isIntersecting) { sichtbar.add(e.target); if (!mitten.has(e.target)) messen(); }
+      else sichtbar.delete(e.target);
+    });
+    anstossen();
+  }, { rootMargin: '120px' });
+  karten.forEach((k) => beobachter.observe(k));
+
+  // Ruhezustand: Lampe ueber der Mitte des Bildausschnitts. Genau so liest
+  // das Auge eine Flaeche ohnehin - Licht von oben.
+  let lampeX = innerWidth / 2, lampeY = -innerHeight * 0.12, hatZeiger = false;
+  let laeuft = false, offen = true;
+
+  function anstossen() {
+    offen = true;
+    if (!laeuft) { laeuft = true; requestAnimationFrame(rechnen); }
+  }
+
+  // 30 Bilder je Sekunde reichen fuer ein wanderndes Licht vollkommen; der
+  // Zeiger selbst bewegt sich langsamer, als 60 Bilder aufloesen koennten.
+  const TAKT = 32;
+  let zuletztGerechnet = 0;
+
+  function rechnen(jetzt) {
+    laeuft = false;
+    if (!offen) return;
+    if (jetzt - zuletztGerechnet < TAKT) { laeuft = true; requestAnimationFrame(rechnen); return; }
+    zuletztGerechnet = jetzt;
+    offen = false;
+    const ox = window.scrollX, oy = window.scrollY;
+    const zielX = lampeX + ox, zielY = lampeY + oy;
+    sichtbar.forEach((k) => {
+      const m = mitten.get(k);
+      if (!m) return;
+      let dx = zielX - m.x, dy = zielY - m.y;
+      const weg = Math.hypot(dx, dy) || 1;
+      dx /= weg; dy /= weg;
+      // Naehe zaehlt erst ab etwa einer Kartenbreite und ist bei Beruehrung
+      // voll. Ohne diese Daempfung springt der Schatten beim Vorbeiziehen.
+      const nah = Math.max(0, Math.min(1, 1 - (weg - m.halb) / 520));
+      // Gerundet wird grob mit Absicht. Bei 0.02 bewegt sich der Schatten in
+      // Schritten von 0.4px - das sieht niemand, spart aber drei Viertel
+      // aller Schreibvorgaenge. Der Winkel wird noch groeber gerundet, weil
+      // an ihm ein Verlauf haengt: den muss der Browser jedes Mal neu
+      // zeichnen, und das war gemessen der teuerste Posten (52 statt 61
+      // Bilder je Sekunde ueber der Markenwand).
+      // Karten ausserhalb des Lichtkegels aendern ihr Aussehen kaum noch,
+      // also duerfen sie viel grober gerundet werden. Das spart die meisten
+      // Neuzeichnungen, denn auf einer Wand aus 46 Kacheln liegen fast alle
+      // weit weg. Gemessen auf der Markenwand: 49 -> 58 Bilder je Sekunde.
+      const stufe = nah > 0 ? 50 : 7;
+      const x = Math.round(dx * stufe) / stufe, y = Math.round(dy * stufe) / stufe;
+      const n = Math.round(nah * 50) / 50;
+      const w = Math.round(Math.atan2(x, -y) * 57.2958 / 6) * 6;
+      const alt = zuletzt.get(k);
+      if (alt && alt.x === x && alt.y === y && alt.n === n) return;
+      const winkelNeu = !alt || alt.w !== w;
+      zuletzt.set(k, { x, y, n, w });
+      k.style.setProperty('--lx', x);
+      k.style.setProperty('--ly', y);
+      k.style.setProperty('--lnah', n);
+      // Derselbe Vektor als Winkel, damit Verlaeufe mitdrehen koennen.
+      // atan2(x, -y), weil 0deg in CSS nach oben zeigt und im Uhrzeigersinn
+      // waechst, y aber nach unten.
+      if (winkelNeu) k.style.setProperty('--lw', w + 'deg');
+    });
+  }
+
+  if (feinerZeiger.matches && !ruhig.matches) {
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      lampeX = e.clientX; lampeY = e.clientY; hatZeiger = true;
+      anstossen();
+    }, { passive: true });
+    // Verlaesst der Zeiger das Fenster, geht die Lampe zurueck nach oben -
+    // sonst bliebe der Schatten in der letzten Richtung stehen.
+    addEventListener('pointerleave', () => {
+      if (!hatZeiger) return;
+      hatZeiger = false;
+      lampeX = innerWidth / 2; lampeY = -innerHeight * 0.12;
+      anstossen();
+    });
+  }
+
+  addEventListener('scroll', anstossen, { passive: true });
+  addEventListener('resize', () => { mitten.clear(); messen(); anstossen(); }, { passive: true });
+  // Bilder und Schriften aendern die Hoehen noch nach dem ersten Messen.
+  addEventListener('load', () => { mitten.clear(); messen(); anstossen(); });
+  document.addEventListener('i18n:change', () => { mitten.clear(); messen(); anstossen(); });
+
+  messen();
+  anstossen();
+})();
+
+
+// ── DAS TYPENSCHILD AUF DER RUECKSEITE ───────────────────────────────────
+// Jede Geraetekarte bekommt hinter ihrem Foto eine zweite Flaeche. Der Inhalt
+// steht schon auf der Karte - Marke und Modell -, hier wird nichts erfunden.
+//
+// Warum im Skript und nicht im Quelltext? Die Karten stehen in 640 Dateien,
+// und drei davon baut das Skript selbst (Berater, Namenssuche, Katalog). Eine
+// einzige Stelle ist leichter richtig zu halten als 640.
+(function () {
+  const KARTE = '.mini-item-card';
+
+  function plakette(karte) {
+    const bild = karte.querySelector(':scope > img');
+    if (!bild || bild.closest('.karten-dreh')) return;
+    const marke = (karte.querySelector('.item-brand') || {}).textContent || '';
+    const modell = (karte.querySelector('.item-model') || {}).textContent || '';
+    // Ohne Modellnummer hat das Schild nichts zu sagen - dann bleibt das
+    // Foto, wie es war.
+    if (!modell.trim()) return;
+
+    const rahmen = document.createElement('span');
+    rahmen.className = 'karten-dreh';
+    const flaeche = document.createElement('span');
+    flaeche.className = 'karten-dreh-flaeche';
+    const vorn = document.createElement('span');
+    vorn.className = 'karten-dreh-vorn';
+    const hinten = document.createElement('span');
+    hinten.className = 'karten-dreh-hinten';
+    hinten.setAttribute('aria-hidden', 'true');
+
+    const teil = (klasse, text) => {
+      const e = document.createElement('span');
+      e.className = klasse;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+    if (marke.trim()) hinten.appendChild(teil('plakette-marke', marke.trim()));
+    hinten.appendChild(teil('plakette-modell', modell.trim()));
+    hinten.appendChild(teil('plakette-linie'));
+    hinten.appendChild(teil('plakette-fuss', 'Madar Yara Co.'));
+
+    // Der Knopf steht ausserhalb der drehenden Flaeche, sonst wuerde er
+    // mitdrehen und waere nach der Drehung selbst abgewandt.
+    const knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.className = 'plakette-knopf';
+    knopf.setAttribute('data-i18n-aria', 'shared.plateFlip');
+    knopf.setAttribute('aria-label', t('shared.plateFlip', 'Show the data plate'));
+    knopf.setAttribute('aria-pressed', 'false');
+    knopf.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">'
+      + '<path d="M4 9a8 8 0 0 1 13-5"/><path d="M17 1.5V5.5h-4"/>'
+      + '<path d="M20 15a8 8 0 0 1-13 5"/><path d="M7 22.5V18.5h4"/></svg>';
+
+    bild.parentNode.insertBefore(rahmen, bild);
+    vorn.appendChild(bild);
+    flaeche.appendChild(vorn);
+    flaeche.appendChild(hinten);
+    rahmen.appendChild(flaeche);
+    rahmen.appendChild(knopf);
+  }
+
+  // Ein kurzer Weg zur Uebersetzung; window.i18n steht erst nach dem Laden
+  // bereit, deshalb der Ersatztext.
+  function t(schluessel, ersatz) {
+    return (window.i18n && window.i18n.t && window.i18n.t(schluessel)) || ersatz;
+  }
+
+  function durchsuchen(wurzel) {
+    (wurzel || document).querySelectorAll(KARTE).forEach(plakette);
+  }
+
+  durchsuchen();
+  document.addEventListener('cards:added', (e) => {
+    durchsuchen(e.detail && e.detail.root ? e.detail.root : document);
+  });
+
+  function drehen(rahmen, an) {
+    rahmen.classList.toggle('ist-gedreht', an);
+    const k = rahmen.querySelector('.plakette-knopf');
+    if (k) k.setAttribute('aria-pressed', an ? 'true' : 'false');
+  }
+
+  // Mit der Maus genuegt das Verweilen auf dem Knopf. Auf einem Finger gibt
+  // es das nicht, also schaltet dort der Tipp um.
+  document.addEventListener('pointerover', (e) => {
+    const k = e.target.closest && e.target.closest('.plakette-knopf');
+    if (!k || (e.pointerType && e.pointerType !== 'mouse')) return;
+    drehen(k.closest('.karten-dreh'), true);
+  });
+  document.addEventListener('pointerout', (e) => {
+    const k = e.target.closest && e.target.closest('.plakette-knopf');
+    if (!k || (e.pointerType && e.pointerType !== 'mouse')) return;
+    if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.plakette-knopf') === k) return;
+    drehen(k.closest('.karten-dreh'), false);
+  });
+  document.addEventListener('focusin', (e) => {
+    const k = e.target.closest && e.target.closest('.plakette-knopf');
+    if (k) drehen(k.closest('.karten-dreh'), true);
+  });
+  document.addEventListener('focusout', (e) => {
+    const k = e.target.closest && e.target.closest('.plakette-knopf');
+    if (k) drehen(k.closest('.karten-dreh'), false);
+  });
+
+  document.addEventListener('click', (e) => {
+    const k = e.target.closest && e.target.closest('.plakette-knopf');
+    if (!k) return;
+    // Sonst oeffnete derselbe Klick das Detailfenster der Karte.
+    e.preventDefault();
+    e.stopPropagation();
+    const rahmen = k.closest('.karten-dreh');
+    drehen(rahmen, !rahmen.classList.contains('ist-gedreht'));
+  });
+
+  // Der Klick auf die Karte fliegt das Foto zum Detailfenster. Diese Zeile
+  // laeuft in der Erfassungsphase, also vor dem Flug, und stellt die Flaeche
+  // gerade - ein halb gedrehtes Bild vermisst sich falsch.
+  document.addEventListener('click', (e) => {
+    const karte = e.target.closest && e.target.closest(KARTE);
+    if (!karte || (e.target.closest && e.target.closest('.plakette-knopf'))) return;
+    const rahmen = karte.querySelector('.karten-dreh');
+    if (rahmen) drehen(rahmen, false);
+    karte.classList.add('dreht-nicht');
+    setTimeout(() => karte.classList.remove('dreht-nicht'), 900);
+  }, true);
+})();
