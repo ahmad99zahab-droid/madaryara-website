@@ -4483,7 +4483,41 @@ html[dir="rtl"] .berater-back { direction: rtl; }
 
 /* Der Schein liegt zwischen Kartenhintergrund und Inhalt, sonst legt er
    sich als Schleier ueber die Schrift. */
-.berater { position: relative; }
+/* ── ECHTES GLAS MIT LEUCHTENDER KANTE ──
+   Die Karte laesst durch, was hinter ihr liegt, und ihre Kante faengt das
+   Licht da auf, wo der Zeiger steht - wie eine Glasplatte unter einer Lampe.
+   backdrop-filter kostet beim Zeichnen; deshalb traegt nur diese eine Karte
+   es, nicht jeder Knopf darin. */
+.berater {
+  position: relative;
+  background: rgba(var(--surface-rgb), 0.4);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Die Kante ist ein 1 px schmaler Rahmen aus Licht. Der Trick mit den zwei
+   Masken laesst nur den Rahmen stehen und schneidet die Flaeche heraus. */
+.berater::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.5),
+    rgba(var(--accent-rgb), 0.35) 42%,
+    transparent 72%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.berater.ist-erleuchtet::before { opacity: 1; }
+
 .berater::after {
   content: '';
   position: absolute;
@@ -4557,6 +4591,175 @@ html[dir="rtl"] .berater-back { direction: rtl; }
   animation-duration: 3s;
 }
 @keyframes ring-wandert { to { --ring-winkel: 360deg; } }
+
+/* ── DER LEBENDE ZAEHLER ──
+   Er sagt, wie viele Geraete nach den bisherigen Antworten noch passen, und
+   zaehlt sichtbar dorthin. Die Ziffern stehen in gleichbreiten Stellen, sonst
+   wackelt die Zahl beim Zaehlen hin und her. */
+.berater-zaehler {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 18px;
+}
+.berater-zaehler-zahl {
+  font-size: 2.7rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  transition: text-shadow 0.3s ease, transform 0.3s ease;
+}
+.berater-zaehler-zahl.zaehlt {
+  text-shadow: 0 0 26px rgba(var(--accent-rgb), 0.55);
+  transform: scale(1.06);
+}
+.berater-zaehler-text {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ── DIE ACHT SYMBOLE BEWEGEN SICH ──
+   Jedes Symbol tut beim Darueberfahren einmal das, wofuer es steht: der
+   Tropfen faellt, die Waage pendelt sich ein, der Kolben blubbert. Die Teile
+   tragen eigene Klassen, damit sich nicht das ganze Bild dreht. Alles laeuft
+   nur, solange der Zeiger auf dem Knopf steht - und gar nicht, wenn weniger
+   Bewegung gewuenscht ist. */
+.berater-option-icon svg * { transition: transform 0.3s ease; }
+.berater-option-icon svg { overflow: visible; }
+
+/* Mikroskop: die Linse faehrt scharf. */
+.berater-option:hover .sym-linse { animation: sym-scharf 1.1s ease-in-out infinite; transform-origin: 12px 7px; }
+@keyframes sym-scharf { 0%, 100% { transform: scale(1); } 45% { transform: scale(0.72); } }
+
+/* Waage: die Schalen pendeln gegeneinander und kommen zur Ruhe. */
+.berater-option:hover .sym-balken { animation: sym-balken 1.6s ease-in-out; transform-origin: 12px 8px; }
+.berater-option:hover .sym-schale-l { animation: sym-schale-l 1.6s ease-in-out; }
+.berater-option:hover .sym-schale-r { animation: sym-schale-r 1.6s ease-in-out; }
+@keyframes sym-balken { 0% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+@keyframes sym-schale-l { 0% { transform: translateY(0); } 25% { transform: translateY(-2.4px); } 55% { transform: translateY(1.4px); } 80% { transform: translateY(-0.6px); } 100% { transform: translateY(0); } }
+@keyframes sym-schale-r { 0% { transform: translateY(0); } 25% { transform: translateY(2.4px); } 55% { transform: translateY(-1.4px); } 80% { transform: translateY(0.6px); } 100% { transform: translateY(0); } }
+
+/* Wasser: der Tropfen faellt, unten laeuft ein Ring aus. */
+.berater-option:hover .sym-tropfen { animation: sym-fallen 1.5s ease-in-out infinite; }
+.berater-option .sym-ring { opacity: 0; transform-origin: 12px 20px; }
+.berater-option:hover .sym-ring { animation: sym-ring 1.5s ease-out infinite; }
+@keyframes sym-fallen { 0%, 55% { transform: translateY(0); } 70% { transform: translateY(3.5px); } 85%, 100% { transform: translateY(0); } }
+@keyframes sym-ring { 0%, 62% { opacity: 0; transform: scale(0.2); } 72% { opacity: 0.85; transform: scale(0.45); } 100% { opacity: 0; transform: scale(1.15); } }
+
+/* Waerme: die beiden Wellen steigen nacheinander auf. */
+.berater-option:hover .sym-welle1 { animation: sym-steigt 1.5s ease-in-out infinite; }
+.berater-option:hover .sym-welle2 { animation: sym-steigt 1.5s ease-in-out infinite 0.25s; }
+@keyframes sym-steigt { 0% { transform: translateY(2px); opacity: 0.35; } 50% { transform: translateY(-1px); opacity: 1; } 100% { transform: translateY(2px); opacity: 0.35; } }
+
+/* Trichter: der Fluessigkeitsspiegel schwappt. */
+.berater-option:hover .sym-spiegel { animation: sym-schwappt 1.6s ease-in-out infinite; transform-origin: 12px 15px; }
+@keyframes sym-schwappt { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-0.8px); } }
+
+/* Kolben: zwei Blasen steigen zum Hals. */
+.berater-option .sym-blase1, .berater-option .sym-blase2 { opacity: 0.9; }
+.berater-option:hover .sym-blase1 { animation: sym-blase 1.7s ease-in infinite; }
+.berater-option:hover .sym-blase2 { animation: sym-blase 1.7s ease-in infinite 0.55s; }
+@keyframes sym-blase { 0% { opacity: 0; transform: translateY(2px) scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px) scale(1.15); } }
+
+/* Glas: der Fuellstand steigt und faellt. */
+.berater-option:hover .sym-fuellung { animation: sym-fuellt 1.8s ease-in-out infinite; }
+@keyframes sym-fuellt { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4.5px); } }
+
+/* Messgeraet: die Kurve laeuft einmal durch das Fenster. */
+.berater-option .sym-kurve { stroke-dasharray: 34; stroke-dashoffset: 0; }
+.berater-option:hover .sym-kurve { animation: sym-kurve 1.5s linear infinite; }
+@keyframes sym-kurve { from { stroke-dashoffset: 34; } to { stroke-dashoffset: -34; } }
+
+
+/* ── VORSCHLAEGE MIT BILD ──
+   Eine Zeile Text sieht aus wie die naechste. Mit dem Foto des Geraets - oder
+   dem Zeichen der Marke - sieht man vor dem Klicken, was einen erwartet. */
+.brand-finder-option-bild {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  margin-inline-end: 10px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+}
+.brand-finder-option-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+/* Fotos fuellen das Feld, Markenzeichen bekommen Luft: ein Schriftzug, der
+   bis an den Rand stoesst, wirkt abgeschnitten. */
+.brand-finder-option-bild--foto img { padding: 2px; }
+.brand-finder-option-bild--logo img { padding: 5px; }
+
+/* ── SUCHEN OHNE ZU TIPPEN ── */
+.brand-finder-mic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.brand-finder-mic[hidden] { display: none; }
+.brand-finder-mic svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.brand-finder-mic:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
+.brand-finder-mic:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Waehrend zugehoert wird, pulst der Knopf - sonst weiss niemand, dass das
+   Mikrofon offen ist. */
+.brand-finder-mic.hoert-zu {
+  color: var(--on-accent);
+  background: var(--accent);
+  animation: mic-pulst 1.3s ease-in-out infinite;
+}
+@keyframes mic-pulst {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.5); }
+  70% { box-shadow: 0 0 0 9px rgba(var(--accent-rgb), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .berater-zaehler-zahl.zaehlt { text-shadow: none; transform: none; }
+  .brand-finder-mic.hoert-zu { animation: none; }
+  .berater-option:hover .sym-linse,
+  .berater-option:hover .sym-balken,
+  .berater-option:hover .sym-schale-l,
+  .berater-option:hover .sym-schale-r,
+  .berater-option:hover .sym-tropfen,
+  .berater-option:hover .sym-ring,
+  .berater-option:hover .sym-welle1,
+  .berater-option:hover .sym-welle2,
+  .berater-option:hover .sym-spiegel,
+  .berater-option:hover .sym-blase1,
+  .berater-option:hover .sym-blase2,
+  .berater-option:hover .sym-fuellung,
+  .berater-option:hover .sym-kurve { animation: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .berater::after,
@@ -5089,7 +5292,9 @@ html[dir="rtl"] .berater-back { direction: rtl; }
   list-style: none;
   max-height: 340px;
   overflow-y: auto;
-  background: rgba(var(--surface-rgb), 0.98);
+  /* Ganz undurchsichtig: bei 0.98 schimmerte der Hinweistext darunter
+     durch die Vorschlaege. */
+  background: rgb(var(--surface-rgb));
   border: 1.5px solid rgba(var(--accent-rgb), 0.35);
   border-radius: 16px;
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);

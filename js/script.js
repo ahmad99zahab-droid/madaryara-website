@@ -1031,6 +1031,23 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   }
 
   // ── Vorschläge ──
+  function bildFuer(s) {
+    if (s.kind === 'device' && s.device) return { art: 'foto', quelle: s.device.i };
+    if (s.kind === 'brand') {
+      const kachel = tiles.find(t => s.pages.has(t.page));
+      const logo = kachel && kachel.el.querySelector('img');
+      if (logo) return { art: 'logo', quelle: logo.getAttribute('src') };
+    }
+    if (s.kind === 'type') {
+      const erstes = devicesOfPages(s.pages)[0];
+      if (erstes) return { art: 'foto', quelle: erstes.i };
+      const kachel = tiles.find(t => s.pages.has(t.page));
+      const logo = kachel && kachel.el.querySelector('img');
+      if (logo) return { art: 'logo', quelle: logo.getAttribute('src') };
+    }
+    return null;
+  }
+
   function buildSuggestions(queries) {
     const list = [];
 
@@ -1129,6 +1146,21 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', 'false');
       btn.dataset.index = String(i);
+      const bild = bildFuer(s);
+      if (bild) {
+        const huelle = document.createElement('span');
+        huelle.className = 'brand-finder-option-bild brand-finder-option-bild--' + bild.art;
+        const img = document.createElement('img');
+        img.src = bild.quelle;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.width = 36;
+        img.height = 36;
+        // Ein fehlendes Bild soll keine leere Luecke hinterlassen.
+        img.addEventListener('error', () => huelle.remove());
+        huelle.appendChild(img);
+        btn.appendChild(huelle);
+      }
       btn.appendChild(markMatch(s.label, queries));
       const badge = document.createElement('span');
       badge.className = 'brand-finder-option-kind';
@@ -1511,6 +1543,8 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   const mehr = wurzel.querySelector('.berater-more');
   const mehrZahl = mehr && mehr.querySelector('.brand-more-count');
   const vonVorn = wurzel.querySelector('.berater-reset');
+  const zaehlFeld = wurzel.querySelector('[data-zaehler]');
+  const bitteRuhig = window.matchMedia('(prefers-reduced-motion: reduce)');
   const markenFeld = panels[3].querySelector('.berater-options--brands');
 
   const t = (key, fallback) => {
@@ -1606,8 +1640,119 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       .forEach((m) => markenFeld.appendChild(knopf(m.page, m.name, zaehler.get(m.page))));
   }
 
+  // Der Zaehler oben sagt, wie viele Geraete nach den bisherigen Antworten
+  // noch uebrig sind. Er zaehlt sichtbar dorthin statt zu springen: so sieht
+  // man, dass jede Antwort die Auswahl wirklich enger macht.
+  let zaehlWert = null, zaehlUhr = null;
+
+  function zaehlerZeigen() {
+    if (!zaehlFeld || !index) return;
+    const ziel = (!wahl.g && !wahl.k && !wahl.p) ? index.devices.length : treffer().length;
+    if (zaehlWert === null) {
+      zaehlWert = Number(String(zaehlFeld.textContent).replace(/\D/g, '')) || ziel;
+    }
+    if (ziel === zaehlWert) return;
+    if (zaehlUhr) { cancelAnimationFrame(zaehlUhr); zaehlUhr = null; }
+    if (bitteRuhig.matches) {
+      zaehlFeld.textContent = String(ziel);
+      zaehlWert = ziel;
+      return;
+    }
+    const start = zaehlWert, DAUER = 620, t0 = performance.now();
+    zaehlFeld.classList.add('zaehlt');
+    const lauf = (jetzt) => {
+      const teil = Math.min(1, (jetzt - t0) / DAUER);
+      const weich = 1 - Math.pow(1 - teil, 3);
+      zaehlFeld.textContent = String(Math.round(start + (ziel - start) * weich));
+      if (teil < 1) { zaehlUhr = requestAnimationFrame(lauf); return; }
+      zaehlUhr = null;
+      zaehlWert = ziel;
+      zaehlFeld.classList.remove('zaehlt');
+    };
+    zaehlUhr = requestAnimationFrame(lauf);
+  }
+
+  // ── Die Antwort traegt das Ergebnis ─────────────────────────────────
+  // Woher die Karten kommen, soll man sehen: sie steigen aus dem Knopf auf,
+  // den man gerade gedrueckt hat, und verteilen sich von dort ins Raster.
+  // Ohne diese Spur erscheinen sie einfach irgendwo unter der Karte.
+  let knopfKasten = null;
+
+  function ausKnopfAufsteigen(karten) {
+    const start = knopfKasten;
+    knopfKasten = null;
+    if (!start || bitteRuhig.matches || !karten.length) return;
+    if (typeof karten[0].animate !== 'function') return;
+    const mx = start.left + start.width / 2;
+    const my = start.top + start.height / 2;
+    karten.forEach((k, i) => {
+      const r = k.getBoundingClientRect();
+      if (!r.width) return;
+      const dx = mx - (r.left + r.width / 2);
+      const dy = my - (r.top + r.height / 2);
+      // Sehr weite Wege wirken wie ein Sprung quer ueber den Schirm; dann
+      // genuegt ein kurzes Aufsteigen an Ort und Stelle.
+      const weit = Math.abs(dx) > 900 || Math.abs(dy) > 900;
+      k.animate([
+        { transform: weit ? 'translateY(26px) scale(0.92)'
+                          : 'translate(' + Math.round(dx) + 'px, ' + Math.round(dy) + 'px) scale(0.12)',
+          opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ], {
+        duration: 520,
+        delay: Math.min(i, 11) * 38,
+        easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)',
+        fill: 'backwards',
+      });
+    });
+  }
+
+  // Der gewaehlte Knopf steigt zur naechsten Frage auf, die anderen treten
+  // beiseite. Erst danach wird der Schritt gewechselt - sonst springt die
+  // Karte, waehrend die Knoepfe noch unterwegs sind.
+  const WEGZEIT = 300;
+
+  function knoepfeVerabschieden(panel, gewaehlt) {
+    if (bitteRuhig.matches) return Promise.resolve();
+    const alle = [].slice.call(panel.querySelectorAll('.berater-option'));
+    if (!alle.length || typeof alle[0].animate !== 'function') return Promise.resolve();
+    const reihe = alle.indexOf(gewaehlt);
+    alle.forEach((b, i) => {
+      if (b === gewaehlt) return;
+      const seite = i < reihe ? -1 : 1;
+      b.animate([
+        { transform: 'none', opacity: 1 },
+        { transform: 'translate(' + (seite * 14) + 'px, 10px) scale(0.94)', opacity: 0 },
+      ], { duration: WEGZEIT, delay: Math.abs(i - reihe) * 16, easing: 'ease-in', fill: 'forwards' });
+    });
+    if (gewaehlt) {
+      gewaehlt.animate([
+        { transform: 'none', opacity: 1 },
+        { transform: 'translateY(-16px) scale(1.04)', opacity: 0 },
+      ], { duration: WEGZEIT + 60, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
+    }
+    return new Promise((fertig) => setTimeout(fertig, WEGZEIT + 40));
+  }
+
+  function panelAuftreten(nr) {
+    const panel = panels[nr];
+    if (!panel || bitteRuhig.matches || typeof panel.animate !== 'function') return;
+    panel.animate([
+      { transform: 'translateY(14px)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 340, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' });
+  }
+
   function schritt(nr) {
-    [1, 2, 3].forEach((i) => { panels[i].hidden = i !== nr; });
+    [1, 2, 3].forEach((i) => {
+      panels[i].hidden = i !== nr;
+      // fill:forwards haelt die Knoepfe sonst fuer immer beiseite.
+      if (i === nr && panels[i].getAnimations) {
+        panels[i].querySelectorAll('.berater-option').forEach((b) => {
+          b.getAnimations().forEach((a) => a.cancel());
+        });
+      }
+    });
     schiene.forEach((li) => {
       const i = Number(li.dataset.rail);
       li.classList.toggle('is-active', i === nr);
@@ -1641,7 +1786,12 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     const sucheTreffer = document.getElementById('brandFinderResults');
     if (sucheTreffer) sucheTreffer.hidden = true;
     raster.innerHTML = '';
-    liste.slice(0, gezeigt).forEach((d) => raster.appendChild(karte(d)));
+    const neue = liste.slice(0, gezeigt).map((d) => {
+      const k = karte(d);
+      raster.appendChild(k);
+      return k;
+    });
+    ausKnopfAufsteigen(neue);
 
     // Der WhatsApp-Baustein haengt seinen Knopf an jede neue Karte.
     document.dispatchEvent(new CustomEvent('cards:added', { detail: { root: raster } }));
@@ -1664,10 +1814,23 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       panel.querySelectorAll('.berater-option').forEach((b) => b.classList.remove('is-chosen'));
       option.classList.add('is-chosen');
 
-      wecken().then(() => {
-        if (nr === 1) { wahl.g = option.dataset.value; wahl.k = null; wahl.p = null; zaehlerSetzen(); schritt(2); ergebnis.hidden = true; }
-        else if (nr === 2) { wahl.k = option.dataset.value; wahl.p = null; markenSetzen(); schritt(3); ergebnis.hidden = true; }
-        else { wahl.p = option.dataset.value || null; gezeigt = STAPEL; zeigen(); }
+      // Nur der letzte Knopf bringt Karten hervor, also wird auch nur er
+      // gemessen - und jetzt, denn gleich raeumt er das Feld. Ein aelterer
+      // Kasten wuerde die Karten sonst aus der falschen Ecke steigen lassen.
+      knopfKasten = nr === 3 ? option.getBoundingClientRect() : null;
+
+      const beiseite = nr === 3 ? Promise.resolve() : knoepfeVerabschieden(panel, option);
+      Promise.all([wecken(), beiseite]).then(() => {
+        if (nr === 1) {
+          wahl.g = option.dataset.value; wahl.k = null; wahl.p = null;
+          zaehlerSetzen(); schritt(2); panelAuftreten(2); ergebnis.hidden = true;
+        } else if (nr === 2) {
+          wahl.k = option.dataset.value; wahl.p = null;
+          markenSetzen(); schritt(3); panelAuftreten(3); ergebnis.hidden = true;
+        } else {
+          wahl.p = option.dataset.value || null; gezeigt = STAPEL; zeigen();
+        }
+        zaehlerZeigen();
       });
       return;
     }
@@ -1679,6 +1842,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       else { wahl.g = null; wahl.k = null; wahl.p = null; }
       ergebnis.hidden = true;
       schritt(nr - 1);
+      zaehlerZeigen();
       return;
     }
 
@@ -1690,6 +1854,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
       ergebnis.hidden = true;
       wurzel.querySelectorAll('.berater-option').forEach((b) => b.classList.remove('is-chosen'));
       schritt(1);
+      zaehlerZeigen();
       wurzel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
@@ -2984,7 +3149,16 @@ function runWhileVisible(canvas, drawFrame) {
       feld.placeholder = eigenerPlatzhalter();
     });
     feld.addEventListener('blur', () => {
-      if (!feld.value) { stelle = 0; rueckwaerts = false; tippenStart(); }
+      // Waehrend des blur-Ereignisses zeigt document.activeElement je nach
+      // Browser noch auf das Feld selbst. tippenStart() hielte das fuer
+      // "der Besucher schreibt gerade" und bliebe stumm - einen Tick
+      // spaeter stimmt die Auskunft.
+      setTimeout(() => {
+        if (feld.value) return;
+        stelle = 0;
+        rueckwaerts = false;
+        tippenStart();
+      }, 0);
     });
     feld.addEventListener('input', () => { if (feld.value) tippenStop(); });
 
@@ -2998,4 +3172,77 @@ function runWhileVisible(canvas, drawFrame) {
 
     tippenStart();
   }
+})();
+
+// ── SUCHEN, OHNE ZU TIPPEN ──
+// Ein Modellname wie "MA 50.R" tippt sich am Handy muehsam, und wer im Labor
+// steht, hat selten eine Hand frei. Der Knopf erscheint nur, wenn der Browser
+// wirklich zuhoeren kann - sonst bleibt er verborgen, statt ins Leere zu
+// fuehren. Gehoert wird in der Sprache, in der die Seite gerade steht.
+(function () {
+  const knopf = document.querySelector('.brand-finder-mic');
+  const feld = document.getElementById('brandFinderInput');
+  if (!knopf || !feld) return;
+
+  const Zuhoerer = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Zuhoerer) return;
+
+  const t = (schluessel, ersatz) => {
+    const v = window.i18n && window.i18n.t ? window.i18n.t(schluessel) : undefined;
+    return v !== undefined && v !== schluessel ? v : ersatz;
+  };
+
+  knopf.hidden = false;
+  let lauscht = null;
+
+  const sprache = () => (document.documentElement.lang === 'ar' ? 'ar-SY' : 'en-US');
+
+  function aufhoeren() {
+    if (lauscht) { try { lauscht.stop(); } catch (e) { /* schon gestoppt */ } }
+    lauscht = null;
+    knopf.classList.remove('hoert-zu');
+  }
+
+  knopf.addEventListener('click', () => {
+    if (lauscht) { aufhoeren(); return; }
+
+    const z = new Zuhoerer();
+    z.lang = sprache();
+    z.interimResults = true;
+    z.maxAlternatives = 1;
+    z.continuous = false;
+
+    z.onresult = (e) => {
+      let text = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) text += e.results[i][0].transcript;
+      text = text.trim();
+      if (!text) return;
+      feld.value = text;
+      // Die Suche haengt am input-Ereignis; ohne dieses bliebe das Feld stumm.
+      feld.dispatchEvent(new Event('input', { bubbles: true }));
+      if (e.results[e.results.length - 1].isFinal) {
+        aufhoeren();
+        feld.focus();
+      }
+    };
+    z.onerror = aufhoeren;
+    z.onend = aufhoeren;
+
+    try {
+      z.start();
+      lauscht = z;
+      knopf.classList.add('hoert-zu');
+      knopf.setAttribute('aria-label', t('berater.micListening', 'Listening \u2026'));
+    } catch (e) {
+      aufhoeren();
+    }
+  });
+
+  // Beim Sprachwechsel soll auch die Beschriftung wieder stimmen.
+  document.addEventListener('i18n:change', () => {
+    if (!lauscht) return;
+    knopf.setAttribute('aria-label', t('berater.micListening', 'Listening \u2026'));
+  });
+
+  window.addEventListener('pagehide', aufhoeren);
 })();

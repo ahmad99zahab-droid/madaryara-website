@@ -160,6 +160,7 @@ function syncZahlen(zahl) {
   const stellen = [
     ['index.html', new RegExp('(data-stat-auto="devices">)\\d+(<)'), zahl.devices],
     ['index.html', new RegExp('(data-stat-auto="brands">)\\d+(<)'), zahl.brands],
+    ['index.html', new RegExp('(data-zaehler>)\\d+(<)'), zahl.devices],
     ['js/i18n.js', new RegExp('(sub: ")\\d+( measurement and lab devices)'), zahl.devices],
     ['js/i18n.js', new RegExp('(sub: ")\\d+( \u062c\u0647\u0627\u0632 \u0642\u064a\u0627\u0633)'), zahl.devices],
   ];
