@@ -1842,99 +1842,6 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   });
 })();
 
-// ── 3D-NEIGUNG DER HERO-KARTEN ──
-// Die sechs Karten um die Ueberschrift liegen in einer Ebene mit perspective.
-// Der Zeiger kippt sie leicht gegeneinander - kein Effekt pro Karte, sondern
-// eine gemeinsame Szene, deshalb richtet sich die Neigung nach dem Zeiger im
-// ganzen Hero, nicht nach der einzelnen Karte. Die Karte unter dem Zeiger
-// bekommt zusaetzlich einen Lichtreflex, der ihr folgt.
-//
-// Geschrieben wird nur transform und zwei CSS-Variablen, beides im selben
-// Frame: der Browser muss dafuer nichts neu berechnen ausser dem Compositing.
-(function () {
-  const hero = document.querySelector('.hero');
-  if (!hero) return;
-
-  const layers = Array.from(document.querySelectorAll('.hero-float'));
-  const cards = Array.from(document.querySelectorAll('.hero-float-card, .hero-float-chip'));
-  if (!cards.length) return;
-
-  // Unter 1300px sind die Karten ausgeblendet, und ohne echten Zeiger (Touch)
-  // gaebe es nichts zu folgen.
-  const canTilt = window.matchMedia('(min-width: 1301px) and (hover: hover) and (pointer: fine)');
-  const stillPlease = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-  const MAX_Y = 9;     // Grad nach links/rechts
-  const MAX_X = 6;     // Grad nach oben/unten
-  const LIFT = 10;     // px, die die Karte unter dem Zeiger naeher kommt
-
-  let pending = false;
-  let px = 0.5, py = 0.5;      // Zeiger im Hero, 0..1
-  let lit = null;               // Karte unter dem Zeiger
-  let active = false;
-
-  function paint() {
-    pending = false;
-    const ry = (px - 0.5) * 2 * MAX_Y;
-    const rx = (0.5 - py) * 2 * MAX_X;
-    for (const card of cards) {
-      const near = card === lit;
-      card.style.transform =
-        'perspective(1100px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)' +
-        (near ? ' translateZ(' + LIFT + 'px) scale(1.03)' : '');
-    }
-  }
-
-  function onMove(e) {
-    const box = hero.getBoundingClientRect();
-    px = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
-    py = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height));
-
-    const over = e.target.closest ? e.target.closest('.hero-float-card, .hero-float-chip') : null;
-    if (over !== lit) {
-      if (lit) lit.classList.remove('is-lit');
-      lit = over;
-      if (lit) lit.classList.add('is-lit');
-    }
-    if (lit) {
-      const c = lit.getBoundingClientRect();
-      lit.style.setProperty('--mx', (((e.clientX - c.left) / c.width) * 100).toFixed(1) + '%');
-      lit.style.setProperty('--my', (((e.clientY - c.top) / c.height) * 100).toFixed(1) + '%');
-    }
-    if (!pending) { pending = true; requestAnimationFrame(paint); }
-  }
-
-  function reset() {
-    px = 0.5; py = 0.5;
-    if (lit) { lit.classList.remove('is-lit'); lit = null; }
-    for (const card of cards) card.style.transform = '';
-    layers.forEach(l => l.classList.remove('is-tilting'));
-  }
-
-  function enable() {
-    if (active) return;
-    active = true;
-    hero.addEventListener('pointermove', onMove);
-    hero.addEventListener('pointerenter', () => layers.forEach(l => l.classList.add('is-tilting')));
-    hero.addEventListener('pointerleave', reset);
-  }
-
-  function disable() {
-    if (!active) return;
-    active = false;
-    hero.removeEventListener('pointermove', onMove);
-    reset();
-  }
-
-  function decide() {
-    (canTilt.matches && !stillPlease.matches) ? enable() : disable();
-  }
-
-  decide();
-  canTilt.addEventListener('change', decide);
-  stillPlease.addEventListener('change', decide);
-})();
-
 // ── WHATSAPP AUS DEM FORMULAR ──
 // Wer das Formular sieht, hat sich schon entschieden zu schreiben - nur
 // vielleicht nicht per Mail. Der Knopf daneben nimmt mit, was bereits
@@ -3001,6 +2908,528 @@ function runWhileVisible(canvas, drawFrame) {
   setTimeout(type, 800);
 })();
 
+// ── DER HERO: MIKROSKOP, TROPFEN UND EINE SIMULIERTE ANALYSE ──────────────
+// Das Mikroskop ist das echte Produktfoto, freigestellt. Raeumlich wird es,
+// ohne dass das Foto veraendert wird: Es kippt leicht zum Zeiger hin (auf dem
+// Handy zur Neigung), und Glanz, Schatten und Halo wandern dabei mit.
+//
+// Der Tropfen startet eine Vorfuehrung: Licht an, scharfstellen, abtasten,
+// Ergebnis. Alle Zahlen darin zaehlen nur die Teilchen, die dieses Skript
+// selbst in das Sichtfeld malt - gemessen wird nichts, und das Panel sagt
+// das in beiden Sprachen ausdruecklich.
+(function () {
+  const buehne = document.querySelector('.hero-buehne');
+  if (!buehne) return;
+  const hero = buehne.closest('.hero') || buehne;
+  const szene = buehne.querySelector('.mikro-szene');
+  const kipp = buehne.querySelector('.mikro-kipp');
+  const ziel = buehne.querySelector('.mikro-ziel');
+  const tropfen = buehne.querySelector('.tropfen');
+  const tSchatten = buehne.querySelector('.tropfen-schatten');
+  const hinweis = buehne.querySelector('.tropfen-hinweis');
+  const panel = buehne.querySelector('.analyse-panel');
+  if (!szene || !kipp || !ziel || !tropfen || !panel) return;
+  const status = panel.querySelector('.ap-status');
+  const balken = panel.querySelector('.ap-fortschritt i');
+  const werte = panel.querySelector('.ap-werte');
+  const anzahl = panel.querySelector('.ap-anzahl');
+  const zeilen = [...panel.querySelectorAll('.ap-verteilung p')];
+  const neuKnopf = panel.querySelector('.ap-neu');
+  const sicht = panel.querySelector('.ap-ansicht');
+  const molFlaeche = panel.querySelector('.ap-molekuel canvas');
+
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
+  const grob = matchMedia('(pointer: coarse)');
+  const t = (k, ersatz) => (window.i18n && window.i18n.t && window.i18n.t('hero.lab.' + k)) || ersatz;
+  const ton = (name) => { if (typeof Ton !== 'undefined') Ton.spielen(name); };
+
+  // Auf dem Handy wird nicht geklickt, sondern getippt.
+  if (hinweis && grob.matches) {
+    hinweis.setAttribute('data-i18n', 'hero.lab.hinweisTouch');
+    hinweis.textContent = 'Drag the drop onto the slide – or tap it';
+  }
+
+  // Eine Ansage fuer Bildschirmleser, unabhaengig vom Panel: Was erst
+  // sichtbar wird, wuerde sonst oft gar nicht vorgelesen.
+  const ansage = document.createElement('p');
+  ansage.className = 'hero-ansage';
+  ansage.setAttribute('aria-live', 'polite');
+  buehne.appendChild(ansage);
+  const sagen = (text) => { ansage.textContent = ''; setTimeout(() => { ansage.textContent = text; }, 40); };
+
+  // ── Kippen ───────────────────────────────────────────────────────────
+  // Gerechnet wird pro Bild nur, solange sich etwas bewegt: Steht der Zeiger
+  // still, kommt die Neigung zur Ruhe und die Schleife endet.
+  let zx = 0, zy = 0, x = 0, y = 0, laeuft = false, box = null, ziehend = false;
+  const vergessen = () => { box = null; };
+  addEventListener('scroll', vergessen, { passive: true });
+  addEventListener('resize', vergessen);
+
+  function schreiben() {
+    kipp.style.transform = (x || y)
+      ? 'rotateX(' + (-y * 5).toFixed(2) + 'deg) rotateY(' + (x * 8).toFixed(2) + 'deg)'
+      : '';
+    buehne.style.setProperty('--zx', x.toFixed(3));
+    buehne.style.setProperty('--zy', y.toFixed(3));
+  }
+  function schritt() {
+    laeuft = false;
+    x += (zx - x) * 0.09;
+    y += (zy - y) * 0.09;
+    if (Math.abs(zx - x) < 0.002 && Math.abs(zy - y) < 0.002) { x = zx; y = zy; }
+    else anstossen();
+    schreiben();
+  }
+  function anstossen() { if (!laeuft) { laeuft = true; requestAnimationFrame(schritt); } }
+  function zielen(nx, ny) {
+    if (ruhig.matches) return;
+    zx = Math.max(-1, Math.min(1, nx));
+    zy = Math.max(-1, Math.min(1, ny));
+    anstossen();
+  }
+
+  hero.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || ziehend) return;
+    if (!box) box = szene.getBoundingClientRect();
+    zielen((e.clientX - (box.left + box.width / 2)) / (innerWidth * 0.45),
+           (e.clientY - (box.top + box.height * 0.5)) / (innerHeight * 0.6));
+  }, { passive: true });
+  hero.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !ziehend) zielen(0, 0); });
+  // Auf dem Handy: dieselbe Neigung, die auch das Licht der Seite lenkt.
+  addEventListener('madar:neigung', (e) => {
+    const d = e.detail;
+    if (ziehend) return;
+    d ? zielen(d.x, d.y) : zielen(0, 0);
+  });
+  ruhig.addEventListener('change', () => { if (ruhig.matches) { zx = zy = x = y = 0; schreiben(); } });
+
+  // ── Der Zustand ──────────────────────────────────────────────────────
+  // bereit -> fliegt -> laeuft -> fertig -> (Wiederholen) -> bereit
+  let zustand = 'bereit';
+  let uhren = [];
+  let phaseSchluessel = '';
+  let fokusMitnehmen = false;
+  let lage = [0, 0];               // aktuelle Verschiebung des Tropfens
+  function setzen(z) { zustand = z; buehne.dataset.zustand = z; }
+  function spaeter(ms, fn) { uhren.push(setTimeout(fn, ms)); }
+  function uhrenAus() { uhren.forEach(clearTimeout); uhren = []; }
+
+  function zielPunkt() {
+    const r = ziel.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  // Der Punkt, mit dem der Tropfen aufsetzt: unten in der Mitte.
+  function kontakt() {
+    const r = tropfen.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height * 0.9 };
+  }
+  function fangRadius() { return Math.max(42, szene.offsetWidth * 0.13); }
+
+  function verschieben(dx, dy) {
+    lage = [dx, dy];
+    tropfen.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0)';
+    // Der Schatten bleibt am Boden: Er folgt nur seitlich und wird kleiner,
+    // je hoeher der Tropfen darueber schwebt.
+    if (tSchatten) {
+      const s = Math.max(0.4, Math.min(1.5, 1 + dy / (szene.offsetHeight * 1.1)));
+      tSchatten.style.transform = 'translateX(' + dx.toFixed(1) + 'px) scale(' + s.toFixed(2) + ')';
+    }
+  }
+
+  // ── Ziehen ───────────────────────────────────────────────────────────
+  let zug = null, gezogenAm = 0, nah = false;
+  tropfen.addEventListener('pointerdown', (e) => {
+    if (zustand !== 'bereit' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    zug = { id: e.pointerId, sx: e.clientX, sy: e.clientY, aktiv: false };
+    try { tropfen.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+  });
+  tropfen.addEventListener('pointermove', (e) => {
+    if (!zug || e.pointerId !== zug.id) return;
+    const dx = e.clientX - zug.sx, dy = e.clientY - zug.sy;
+    if (!zug.aktiv) {
+      if (Math.hypot(dx, dy) < 6) return;
+      zug.aktiv = true;
+      ziehend = true;
+      zug.ziel = zielPunkt();
+      zug.k0 = kontakt();
+      buehne.classList.add('ist-ziehen');
+    }
+    verschieben(dx, dy);
+    const jetztNah = Math.hypot(zug.k0.x + dx - zug.ziel.x, zug.k0.y + dy - zug.ziel.y) < fangRadius();
+    if (jetztNah !== nah) { nah = jetztNah; buehne.classList.toggle('ist-nah', nah); }
+  });
+  function loslassen(e, abbruch) {
+    if (!zug || e.pointerId !== zug.id) return;
+    const war = zug;
+    zug = null;
+    if (!war.aktiv) return;            // nur getippt - das erledigt 'click'
+    gezogenAm = performance.now();
+    ziehend = false;
+    buehne.classList.remove('ist-ziehen', 'ist-nah');
+    const traf = nah && !abbruch;
+    nah = false;
+    traf ? landen(true) : zurueck();
+  }
+  tropfen.addEventListener('pointerup', (e) => loslassen(e, false));
+  tropfen.addEventListener('pointercancel', (e) => loslassen(e, true));
+  tropfen.addEventListener('lostpointercapture', (e) => loslassen(e, true));
+  tropfen.addEventListener('click', () => {
+    if (zustand !== 'bereit' || performance.now() - gezogenAm < 400) return;
+    landen(false);
+  });
+
+  function zurueck() {
+    const [dx, dy] = lage;
+    verschieben(0, 0);
+    if (!ruhig.matches && (dx || dy)) {
+      tropfen.animate(
+        [{ transform: 'translate3d(' + dx + 'px,' + dy + 'px,0)' }, { transform: 'translate3d(0,0,0)' }],
+        { duration: 480, easing: 'cubic-bezier(0.3, 1.45, 0.5, 1)' });
+    }
+  }
+
+  // ── Landen und die Vorfuehrung ───────────────────────────────────────
+  function landen(vomZiehen) {
+    setzen('fliegt');
+    fokusMitnehmen = document.activeElement === tropfen;
+    // Platz fuer das Panel sofort, solange es noch als Folge der Eingabe
+    // gilt (siehe CSS).
+    buehne.classList.add('ist-belegt');
+    const k = kontakt(), z = zielPunkt();
+    const [dx0, dy0] = lage;
+    const dx1 = dx0 + (z.x - k.x), dy1 = dy0 + (z.y - k.y);
+    const ende = 'translate3d(' + dx1.toFixed(1) + 'px,' + dy1.toFixed(1) + 'px,0) scale(0.4)';
+    if (ruhig.matches) { tropfen.style.transform = ende; aufgesetzt(); return; }
+    const mx = (dx0 + dx1) / 2, my = Math.min(dy0, dy1) - (vomZiehen ? 12 : 70);
+    const flug = tropfen.animate([
+      { transform: 'translate3d(' + dx0 + 'px,' + dy0 + 'px,0) scale(1)' },
+      { transform: 'translate3d(' + mx.toFixed(1) + 'px,' + my.toFixed(1) + 'px,0) scale(0.8)', offset: 0.5 },
+      { transform: ende },
+    ], { duration: vomZiehen ? 300 : 720, easing: 'cubic-bezier(0.45, 0.05, 0.55, 0.95)' });
+    tropfen.style.transform = ende;
+    flug.onfinish = aufgesetzt;
+  }
+
+  function aufgesetzt() {
+    if (zustand !== 'fliegt') return;
+    setzen('laeuft');
+    buehne.classList.add('ist-probe');
+    ton('tropfen');
+    sagen(t('gelandet', 'Drop placed on the slide. The simulation is running.'));
+    spaeter(240, () => buehne.classList.add('ist-aktiv', 'licht-an'));
+    spaeter(480, oeffnen);
+    spaeter(520, () => phase('phaseLicht', 0.2));
+    spaeter(1400, () => { phase('phaseFokus', 0.52); buehne.classList.add('ist-scan'); });
+    spaeter(2400, () => phase('phaseScan', 0.84));
+    spaeter(3700, fertig);
+  }
+
+  function oeffnen() {
+    panel.hidden = false;
+    void panel.offsetWidth;            // erst zeigen, dann einblenden
+    panel.classList.add('ist-offen');
+    sim.starten();
+    if (fokusMitnehmen) neuKnopf.focus({ preventScroll: true });
+    // Auf dem Handy liegt das Panel unter dem Geraet und damit oft unter
+    // dem Rand des Bildschirms. Dann ein Stueck nachrollen - der Besucher
+    // hat gerade selbst getippt, er erwartet, dass etwas passiert.
+    const r = panel.getBoundingClientRect();
+    const luecke = r.bottom - innerHeight + 12;
+    if (luecke > 0 && r.top - luecke > 60) scrollBy({ top: luecke, behavior: ruhig.matches ? 'auto' : 'smooth' });
+  }
+  function schliessen() {
+    panel.classList.remove('ist-offen');
+    setTimeout(() => { if (!panel.classList.contains('ist-offen')) panel.hidden = true; }, ruhig.matches ? 0 : 420);
+  }
+
+  function phase(schluessel, anteil) {
+    phaseSchluessel = schluessel;
+    status.textContent = t(schluessel, '');
+    balken.style.setProperty('--p', anteil);
+    sim.phase(schluessel);
+  }
+
+  function fertig() {
+    setzen('fertig');
+    buehne.classList.remove('ist-scan');
+    phase('fertig', 1);
+    const n = sim.zaehlen();
+    const summe = n.klein + n.mittel + n.gross;
+    const groesste = Math.max(n.klein, n.mittel, n.gross, 1);
+    werte.hidden = false;
+    [n.klein, n.mittel, n.gross].forEach((wert, i) => {
+      const z = zeilen[i];
+      if (!z) return;
+      z.querySelector('em').textContent = wert;
+      // Erst im naechsten Bild setzen, damit der Balken sichtbar waechst.
+      requestAnimationFrame(() => z.querySelector('b').style.setProperty('--w', (wert / groesste).toFixed(3)));
+    });
+    hochzaehlen(anzahl, summe);
+    ton('piep');
+    // Nach einer Weile steht das Bild still - es soll niemandem den Akku leeren.
+    spaeter(15000, () => sim.anhalten());
+  }
+
+  function hochzaehlen(el, ziel) {
+    if (ruhig.matches) { el.textContent = ziel; return; }
+    const start = performance.now();
+    (function bild(jetzt) {
+      const f = Math.min(1, (jetzt - start) / 700);
+      el.textContent = Math.round(ziel * (1 - Math.pow(1 - f, 3)));
+      if (f < 1 && zustand === 'fertig') requestAnimationFrame(bild);
+      else if (zustand === 'fertig') el.textContent = ziel;
+    })(start);
+  }
+
+  function zuruecksetzen() {
+    uhrenAus();
+    ton('klick');
+    const mitFokus = panel.contains(document.activeElement);
+    schliessen();
+    sim.anhalten();
+    buehne.classList.remove('licht-an', 'ist-scan', 'ist-aktiv', 'ist-probe', 'ist-belegt');
+    werte.hidden = true;
+    zeilen.forEach((z) => { z.querySelector('b').style.removeProperty('--w'); z.querySelector('em').textContent = '–'; });
+    anzahl.textContent = '–';
+    status.textContent = '';
+    phaseSchluessel = '';
+    balken.style.setProperty('--p', 0);
+    verschieben(0, 0);
+    setzen('bereit');
+    if (!ruhig.matches) {
+      buehne.classList.remove('ist-neu');
+      void buehne.offsetWidth;
+      buehne.classList.add('ist-neu');
+      setTimeout(() => buehne.classList.remove('ist-neu'), 800);
+    }
+    if (mitFokus) tropfen.focus({ preventScroll: true });
+    sagen(t('zurueck', 'Simulation reset. The drop is back.'));
+  }
+  neuKnopf.addEventListener('click', zuruecksetzen);
+
+  document.addEventListener('i18n:change', () => {
+    if (phaseSchluessel) status.textContent = t(phaseSchluessel, '');
+  });
+
+  // ── Das simulierte Sichtfeld ─────────────────────────────────────────
+  // Dunkelfeld wie im echten Mikroskop: dunkler Grund, die Teilchen leuchten.
+  // Drei Groessen, zufaellig gestreut; gezaehlt wird am Ende genau, was
+  // gemalt wurde.
+  const sim = (function () {
+    const ctx = sicht.getContext('2d');
+    const mctx = molFlaeche ? molFlaeche.getContext('2d') : null;
+    const S = sicht.width, R = S / 2;
+    const kannUnschaerfe = 'filter' in ctx;
+    let teile = [], art = '', seit = 0, an = false, rafId = null, uhr = null, sichtbar = true;
+
+    function zufall(a, b) { return a + Math.random() * (b - a); }
+    function imKreis(rand) {
+      const w = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (R - rand);
+      return [R + Math.cos(w) * r, R + Math.sin(w) * r];
+    }
+    function erzeugen() {
+      teile = [];
+      const n = { gross: 2 + Math.floor(Math.random() * 4), mittel: 5 + Math.floor(Math.random() * 5), klein: 14 + Math.floor(Math.random() * 9) };
+      for (const typ of ['gross', 'mittel', 'klein']) {
+        for (let i = 0; i < n[typ]; i++) {
+          const r = typ === 'gross' ? zufall(15, 24) : typ === 'mittel' ? zufall(8, 12) : zufall(1.6, 3.2);
+          const [px, py] = imKreis(r + 8);
+          teile.push({
+            typ, r, x: px, y: py,
+            vx: zufall(-0.25, 0.25), vy: zufall(-0.25, 0.25),
+            w: Math.random() * Math.PI, dw: zufall(-0.006, 0.006),
+            kern: [zufall(-0.25, 0.25), zufall(-0.2, 0.2)],
+            koerner: [[zufall(-0.5, 0.5), zufall(-0.4, 0.4)], [zufall(-0.5, 0.5), zufall(-0.4, 0.4)], [zufall(-0.5, 0.5), zufall(-0.4, 0.4)]],
+            gefunden: false,
+          });
+        }
+      }
+    }
+
+    function bewegen() {
+      for (const p of teile) {
+        p.vx += (Math.random() - 0.5) * 0.03;
+        p.vy += (Math.random() - 0.5) * 0.03;
+        p.vx *= 0.98; p.vy *= 0.98;
+        p.x += p.vx; p.y += p.vy; p.w += p.dw;
+        const dx = p.x - R, dy = p.y - R, d = Math.hypot(dx, dy), grenze = R - p.r - 4;
+        if (d > grenze) { p.x = R + dx / d * grenze; p.y = R + dy / d * grenze; p.vx -= dx / d * 0.2; p.vy -= dy / d * 0.2; }
+      }
+    }
+
+    function zeichnen(jetzt) {
+      const dauer = jetzt - seit;
+      // Helligkeit: beim Einschalten kommt das Licht langsam.
+      const hell = art === 'phaseLicht' ? Math.min(1, dauer / 700) : art ? 1 : 0;
+      // Schaerfe: erst beim Scharfstellen wird das Bild klar.
+      const unscharf = art === 'phaseLicht' ? 7 : art === 'phaseFokus' ? Math.max(0, 7 * (1 - dauer / 850)) : 0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, S, S);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(R, R, R, 0, Math.PI * 2); ctx.clip();
+      const g = ctx.createRadialGradient(R, R * 0.9, 0, R, R, R);
+      g.addColorStop(0, 'rgba(22,58,110,' + (0.25 + 0.75 * hell) + ')');
+      g.addColorStop(0.65, 'rgba(8,24,54,' + (0.3 + 0.7 * hell) + ')');
+      g.addColorStop(1, '#01040c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+
+      if (kannUnschaerfe && unscharf > 0.3) ctx.filter = 'blur(' + unscharf.toFixed(1) + 'px)';
+      ctx.globalAlpha = 0.15 + 0.85 * hell;
+      for (const p of teile) malen(p);
+      ctx.filter = 'none';
+      ctx.globalAlpha = 1;
+
+      // Abtasten: Eine Linie faehrt von oben nach unten, was sie passiert,
+      // wird markiert.
+      if (art === 'phaseScan') {
+        const zeile = Math.min(S, (dauer / 1200) * S);
+        for (const p of teile) if (p.y < zeile) p.gefunden = true;
+        const lg = ctx.createLinearGradient(0, zeile - 26, 0, zeile);
+        lg.addColorStop(0, 'rgba(34,211,238,0)');
+        lg.addColorStop(1, 'rgba(34,211,238,0.35)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, zeile - 26, S, 26);
+        ctx.fillStyle = 'rgba(200,250,255,0.9)';
+        ctx.fillRect(0, zeile - 1, S, 1.5);
+      }
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(34,211,238,0.85)';
+      for (const p of teile) {
+        if (!p.gefunden || p.typ === 'klein') continue;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(34,211,238,0.9)';
+      for (const p of teile) if (p.gefunden && p.typ === 'klein') ctx.fillRect(p.x + p.r + 2, p.y - 0.5, 4, 1);
+
+      // Fadenkreuz mit Teilung
+      ctx.strokeStyle = 'rgba(180,230,255,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, R); ctx.lineTo(S, R); ctx.moveTo(R, 0); ctx.lineTo(R, S);
+      for (let i = -8; i <= 8; i++) { const sx = R + i * 16; ctx.moveTo(sx, R - (i % 4 ? 3 : 6)); ctx.lineTo(sx, R + (i % 4 ? 3 : 6)); }
+      ctx.stroke();
+      ctx.restore();
+
+      // Der Rand des Sichtfelds: innen dunkel, wie durch ein Okular.
+      const v = ctx.createRadialGradient(R, R, R * 0.72, R, R, R);
+      v.addColorStop(0, 'rgba(0,0,0,0)');
+      v.addColorStop(1, 'rgba(0,0,0,0.75)');
+      ctx.fillStyle = v;
+      ctx.beginPath(); ctx.arc(R, R, R, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function malen(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.w);
+      if (p.typ === 'gross') {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r, p.r * 0.78, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(110,210,255,0.12)';
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(160,235,255,0.8)';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(p.r * p.kern[0], p.r * p.kern[1], p.r * 0.32, p.r * 0.27, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(180,238,255,0.5)';
+        ctx.fill();
+        ctx.fillStyle = 'rgba(210,248,255,0.7)';
+        for (const [kx, ky] of p.koerner) { ctx.beginPath(); ctx.arc(p.r * kx, p.r * ky, 1.3, 0, Math.PI * 2); ctx.fill(); }
+      } else if (p.typ === 'mittel') {
+        ctx.lineCap = 'round';
+        ctx.lineWidth = p.r * 0.5;
+        ctx.strokeStyle = 'rgba(140,225,255,0.45)';
+        ctx.beginPath(); ctx.moveTo(-p.r, 0); ctx.lineTo(p.r, 0); ctx.stroke();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(220,250,255,0.85)';
+        ctx.beginPath(); ctx.moveTo(-p.r * 0.8, 0); ctx.lineTo(p.r * 0.8, 0); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(0, 0, p.r * 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(120,220,255,0.12)';
+        ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(215,248,255,0.9)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Ein Wassermolekuel im Raum: Sauerstoff in der Mitte, zwei Wasserstoffe
+    // im Winkel von 104,5 Grad - das ist Chemie, keine Messung.
+    const HALB = (104.5 / 2) * Math.PI / 180, L = 36;
+    const atome = [
+      { x: 0, y: -L * Math.cos(HALB) / 3, z: 0, r: 17, o: true },
+      { x: Math.sin(HALB) * L, y: L * Math.cos(HALB) * 2 / 3, z: 0, r: 10.5 },
+      { x: -Math.sin(HALB) * L, y: L * Math.cos(HALB) * 2 / 3, z: 0, r: 10.5 },
+    ];
+    function molekuel(jetzt) {
+      if (!mctx) return;
+      const M = molFlaeche.width, a = ruhig.matches ? 0.7 : jetzt / 2400, b = ruhig.matches ? 0.3 : Math.sin(jetzt / 3100) * 0.4;
+      mctx.clearRect(0, 0, M, M);
+      const p = atome.map((q) => {
+        const x1 = q.x * Math.cos(a) + q.z * Math.sin(a), z1 = -q.x * Math.sin(a) + q.z * Math.cos(a);
+        const y2 = q.y * Math.cos(b) - z1 * Math.sin(b), z2 = q.y * Math.sin(b) + z1 * Math.cos(b);
+        const s = 260 / (260 - z2 * 2);
+        return { sx: M / 2 + x1 * s * 1.5, sy: M / 2 + y2 * s * 1.5, z: z2, r: q.r * s * 1.5, o: q.o };
+      });
+      mctx.lineCap = 'round';
+      for (let i = 1; i < 3; i++) {
+        mctx.lineWidth = 7;
+        mctx.strokeStyle = 'rgba(170,215,255,0.55)';
+        mctx.beginPath(); mctx.moveTo(p[0].sx, p[0].sy); mctx.lineTo(p[i].sx, p[i].sy); mctx.stroke();
+      }
+      for (const q of p.slice().sort((m, n) => m.z - n.z)) {
+        const g = mctx.createRadialGradient(q.sx - q.r * 0.35, q.sy - q.r * 0.4, q.r * 0.1, q.sx, q.sy, q.r);
+        if (q.o) { g.addColorStop(0, '#e0e7ff'); g.addColorStop(0.45, '#6366f1'); g.addColorStop(1, '#1e1b4b'); }
+        else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#a5f3fc'); g.addColorStop(1, '#0e7490'); }
+        mctx.fillStyle = g;
+        mctx.beginPath(); mctx.arc(q.sx, q.sy, q.r, 0, Math.PI * 2); mctx.fill();
+      }
+    }
+
+    function bild() {
+      rafId = null;
+      if (!an || !sichtbar || document.hidden) return;
+      const jetzt = performance.now();
+      if (!ruhig.matches) bewegen();
+      zeichnen(jetzt);
+      molekuel(jetzt);
+      if (ruhig.matches) return;        // ohne Bewegung: ein Bild je Schritt
+      uhr = setTimeout(() => { uhr = null; rafId = requestAnimationFrame(bild); }, 1000 / 30 - 8);
+    }
+    function weiter() { if (rafId === null && uhr === null) rafId = requestAnimationFrame(bild); }
+    function halt() {
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      if (uhr !== null) { clearTimeout(uhr); uhr = null; }
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((es) => { sichtbar = es[0].isIntersecting; sichtbar ? (an && weiter()) : halt(); }).observe(sicht);
+    }
+    document.addEventListener('visibilitychange', () => { document.hidden ? halt() : (an && weiter()); });
+
+    return {
+      starten() { erzeugen(); art = ''; seit = performance.now(); an = true; weiter(); },
+      phase(name) {
+        art = name; seit = performance.now();
+        if (ruhig.matches && name === 'phaseScan') teile.forEach((p) => { p.gefunden = true; });
+        if (an) { halt(); weiter(); }
+      },
+      zaehlen() {
+        teile.forEach((p) => { p.gefunden = true; });
+        const n = { klein: 0, mittel: 0, gross: 0 };
+        teile.forEach((p) => { n[p.typ]++; });
+        if (an) { halt(); weiter(); }
+        return n;
+      },
+      anhalten() { an = false; halt(); },
+    };
+  })();
+})();
+
 // Hier stand ein zweiter Zaehler fuer denselben Zahlenstreifen. Beide liefen
 // los, sobald der Streifen zu sehen war: Der erste setzte die Zahl auf 0 und
 // zaehlte hoch, der zweite las diese 0 als sein Ziel und zaehlte 1,8 Sekunden
@@ -3819,7 +4248,7 @@ function runWhileVisible(canvas, drawFrame) {
 //      Stellen gerundet. Steht der Zeiger still, laeuft gar nichts.
 (function () {
   const AUSWAHL = '.berater, .step-card, .faq-item, .why-card, .testimonial-card,'
-                + ' .contact-form, .brand-tile, .hero-float-card,'
+                + ' .contact-form, .brand-tile,'
                 + ' .bento-kachel';
   const karten = [...document.querySelectorAll(AUSWAHL)];
   if (!karten.length) return;

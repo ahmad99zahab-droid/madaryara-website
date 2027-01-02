@@ -33,6 +33,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="css/style.min.css" />
+  <!-- Die Schreibrichtung steht fest, bevor das erste Bild gemalt wird. Die
+       Sprachdatei laeuft erst am Ende der Seite; bis dahin stuende der Hero
+       auf Arabisch einmal links und spraenge dann nach rechts. -->
+  <script>try{if(localStorage.getItem("lang")==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";}}catch(e){}</script>
 
   <!-- Structured Data (JSON-LD) – add "sameAs": [...] with real social profile URLs once they exist -->
   <script type="application/ld+json">
@@ -230,100 +234,92 @@
     <!-- Floating lab measurement values (background canvas) -->
     <canvas id="heroDataFloat" aria-hidden="true"></canvas>
 
-    <!-- Professional lab animation layer -->
-    <div class="hero-lab-scene" aria-hidden="true">
-      <!-- Microscope field circles -->
-      <div class="lab-scope lab-scope-1"><div class="lab-scope-inner"><div class="lab-scope-reticle"></div></div></div>
-      <div class="lab-scope lab-scope-2"><div class="lab-scope-inner"><div class="lab-scope-reticle"></div></div></div>
-      <!-- Data scan lines -->
-      <div class="lab-scan lab-scan-1"></div>
-      <div class="lab-scan lab-scan-2"></div>
-      <div class="lab-scan lab-scan-3"></div>
-      <!-- Molecule nodes -->
-      <svg class="lab-molecule" viewBox="0 0 200 200" aria-hidden="true">
-        <circle class="mol-node" cx="100" cy="60"  r="6"/>
-        <circle class="mol-node" cx="60"  cy="130" r="6"/>
-        <circle class="mol-node" cx="140" cy="130" r="6"/>
-        <circle class="mol-node" cx="100" cy="100" r="5"/>
-        <circle class="mol-node" cx="50"  cy="70"  r="4"/>
-        <circle class="mol-node" cx="155" cy="70"  r="4"/>
-        <line class="mol-bond" x1="100" y1="60"  x2="60"  y2="130"/>
-        <line class="mol-bond" x1="100" y1="60"  x2="140" y2="130"/>
-        <line class="mol-bond" x1="60"  y1="130" x2="140" y2="130"/>
-        <line class="mol-bond" x1="100" y1="60"  x2="100" y2="100"/>
-        <line class="mol-bond" x1="50"  y1="70"  x2="100" y2="60"/>
-        <line class="mol-bond" x1="155" y1="70"  x2="100" y2="60"/>
-      </svg>
-      <svg class="lab-molecule lab-molecule-2" viewBox="0 0 160 160" aria-hidden="true">
-        <circle class="mol-node" cx="80" cy="40"  r="5"/>
-        <circle class="mol-node" cx="40" cy="110" r="5"/>
-        <circle class="mol-node" cx="120" cy="110" r="5"/>
-        <circle class="mol-node" cx="80" cy="85"  r="4"/>
-        <line class="mol-bond" x1="80" y1="40" x2="40" y2="110"/>
-        <line class="mol-bond" x1="80" y1="40" x2="120" y2="110"/>
-        <line class="mol-bond" x1="40" y1="110" x2="120" y2="110"/>
-        <line class="mol-bond" x1="80" y1="40" x2="80" y2="85"/>
-      </svg>
-      <!-- Grid overlay -->
-      <div class="lab-grid"></div>
-      <!-- Measurement bar -->
-      <div class="lab-measure">
-        <div class="lab-measure-fill"></div>
+    <div class="hero-innen">
+      <div class="hero-content">
+        <div class="badge hero-tw-badge"><span id="hero-typewriter"></span><span class="hero-tw-cursor" aria-hidden="true"></span></div>
+        <h1 data-i18n-html="hero.title">From Our Shelves<br/><span>to Your Bench</span></h1>
+        <p data-i18n="hero.desc">
+          Laboratory and measurement equipment, handled by people who know what it does.
+        </p>
+        <div class="hero-btns">
+          <a href="#produkte" class="btn-primary" data-i18n="hero.btnPrimary">Discover Products</a>
+          <a href="#kontakt" class="btn-outline" data-i18n="hero.btnOutline">Get in Touch</a>
+        </div>
       </div>
-      <div class="lab-measure lab-measure-2">
-        <div class="lab-measure-fill lab-measure-fill-2"></div>
-      </div>
-    </div>
 
-    <div class="hero-float hero-float-left">
-      <a class="hero-float-card" href="marke-thermomac.html">
-        <picture>
-          <source srcset="images/fdo_product.webp" type="image/webp" />
-          <img src="images/fdo_product.jpg" alt="" width="140" height="110" loading="eager" />
-        </picture>
-        <p class="hero-float-caption" data-i18n="hero.float1">Drying oven for the lab</p>
-      </a>
-      <a class="hero-float-card hero-float-card--sm" href="marke-optika.html">
-        <img src="images/optika_spotlight1.webp" alt="" width="112" height="139" loading="eager" />
-        <p class="hero-float-caption" data-i18n="hero.float2">Microscope for biology</p>
-      </a>
-      <a class="hero-float-chip" href="marke-borox.html">
-        <span class="hero-float-chip-icon">🧪</span>
-        <span data-i18n="hero.chipBorox">Borox · Lab glassware</span>
-      </a>
-    </div>
-    <div class="hero-float hero-float-right">
-      <a class="hero-float-card" href="marke-palintest.html">
-        <picture>
-          <source srcset="images/lumiso_image1.webp" type="image/webp" />
-          <img src="images/lumiso_image1.png" alt="" width="140" height="130" loading="eager" />
-        </picture>
-        <span class="hero-float-badge" data-i18n="hero.floatBadge">Fast delivery</span>
-        <p class="hero-float-caption" data-i18n="hero.float3">Photometer for water analysis</p>
-      </a>
-      <a class="hero-float-card hero-float-card--sm" href="marke-milwaukee.html">
-        <img src="images/milwaukee_spotlight1.webp" alt="" width="112" height="112" loading="eager" />
-        <p class="hero-float-caption" data-i18n="hero.float4">pH/EC/TDS meter</p>
-      </a>
-      <a class="hero-float-chip" href="marke-kimyalab.html">
-        <span class="hero-float-chip-icon">⚗️</span>
-        <span data-i18n="hero.chipKimyalab">Kimyalab · Chemicals</span>
-      </a>
-    </div>
+      <!-- DIE BUEHNE: das echte Produktfoto (Optika B-292), nur freigestellt -
+           kein Modell, keine Zeichnung. Die Tiefe entsteht aus Ebenen um das
+           Foto herum: Halo dahinter, Boden mit Schatten darunter, Glanz und
+           Licht darueber. Alles, was nach Messung aussieht, ist als
+           Simulation beschriftet. -->
+      <div class="hero-buehne" data-zustand="bereit">
+        <div class="mikro-szene">
+          <div class="mikro-kipp">
+            <i class="mikro-halo" aria-hidden="true"></i>
+            <div class="mikro-boden" aria-hidden="true"><i class="mikro-schatten"></i><i class="mikro-ring"></i></div>
+            <img class="mikro-reflex" src="images/hero-mikroskop.webp" alt="" aria-hidden="true" width="612" height="873" decoding="async" />
+            <img class="mikro-bild" src="images/hero-mikroskop.webp" width="612" height="873" fetchpriority="high" decoding="async"
+                 alt="Optika B-292 binocular biological microscope" data-i18n-aria="hero.lab.mikroAlt" />
+            <div class="mikro-maske" aria-hidden="true"><i class="mikro-glanz"></i><i class="mikro-aura"></i></div>
+            <div class="mikro-licht" aria-hidden="true">
+              <i class="ml-okular ml-okular-1"></i><i class="ml-okular ml-okular-2"></i>
+              <i class="ml-strahl"></i><i class="ml-objektiv"></i><i class="ml-fleck"></i>
+              <i class="ml-scan"></i><i class="ml-scan ml-scan-2"></i><i class="ml-linie"></i>
+              <span class="ml-funken"><i style="--fx:-16;--fd:0s"></i><i style="--fx:10;--fd:0.35s"></i><i style="--fx:-4;--fd:0.7s"></i><i style="--fx:18;--fd:1.05s"></i><i style="--fx:-22;--fd:1.4s"></i><i style="--fx:4;--fd:1.75s"></i><i style="--fx:-10;--fd:2.1s"></i><i style="--fx:14;--fd:2.45s"></i><i style="--fx:-2;--fd:0.18s"></i><i style="--fx:22;--fd:0.9s"></i></span>
+              <i class="ml-probe"></i>
+              <i class="mikro-ziel"></i>
+            </div>
+          </div>
+        </div>
 
-    <!-- Glaskugel hinter der Ueberschrift: rein dekorativ, daher aus dem
-         Accessibility-Baum genommen. -->
-    <div class="hero-orb" aria-hidden="true"></div>
+        <i class="tropfen-schatten" aria-hidden="true"></i>
+        <button type="button" class="tropfen" aria-label="Water drop: drag it onto the microscope slide, or press Enter to place it" data-i18n-aria="hero.lab.tropfenAria">
+          <span class="tropfen-koerper"><span class="tropfen-glanz"></span><span class="tropfen-kern"></span></span>
+        </button>
+        <p class="tropfen-hinweis" data-i18n="hero.lab.hinweis">Drag the drop onto the slide</p>
 
-    <div class="hero-content">
-      <div class="badge hero-tw-badge"><span id="hero-typewriter"></span><span class="hero-tw-cursor" aria-hidden="true"></span></div>
-      <h1 data-i18n-html="hero.title">From Our Shelves<br/><span>to Your Bench</span></h1>
-      <p data-i18n="hero.desc">
-        Laboratory and measurement equipment, handled by people who know what it does.
-      </p>
-      <div class="hero-btns">
-        <a href="#produkte" class="btn-primary" data-i18n="hero.btnPrimary">Discover Products</a>
-        <a href="#kontakt" class="btn-outline" data-i18n="hero.btnOutline">Get in Touch</a>
+        <a class="mikro-name" href="geraet-optika-b-292.html"><b>Optika B-292</b><span data-i18n="hero.lab.name">Biological microscope</span></a>
+
+        <div class="analyse-panel" role="region" aria-labelledby="ap-titel" hidden>
+          <div class="ap-kopf">
+            <p class="ap-titel" id="ap-titel" data-i18n="hero.lab.titel">Sample analysis</p>
+            <span class="ap-chip" data-i18n="hero.lab.chip">Simulation</span>
+          </div>
+          <p class="ap-warnung">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="10.5" x2="12" y2="16.5"/><circle cx="12" cy="7.6" r="0.6"/></svg>
+            <span data-i18n="hero.lab.warnung">Visual simulation – not a laboratory measurement</span>
+          </p>
+          <div class="ap-sicht">
+            <canvas class="ap-ansicht" width="320" height="320" role="img" aria-label="Simulated microscope view" data-i18n-aria="hero.lab.ansichtAria"></canvas>
+            <i class="ap-fadenkreuz" aria-hidden="true"></i>
+            <div class="ap-molekuel" aria-hidden="true">
+              <canvas width="160" height="160"></canvas>
+              <span>H<sub>2</sub>O · 104.5°</span>
+            </div>
+          </div>
+          <div class="ap-daten">
+            <div class="ap-phase">
+              <p class="ap-status" aria-live="polite"></p>
+              <div class="ap-fortschritt" aria-hidden="true"><i></i></div>
+            </div>
+            <div class="ap-werte" hidden>
+              <p class="ap-werte-titel" data-i18n="hero.lab.ergebnis">Illustrative result</p>
+              <p class="ap-zeile"><span data-i18n="hero.lab.objekte">Objects in view</span><b class="ap-anzahl">–</b></p>
+              <div class="ap-verteilung">
+                <p><span data-i18n="hero.lab.klein">Small</span><i><b></b></i><em>–</em></p>
+                <p><span data-i18n="hero.lab.mittel">Medium</span><i><b></b></i><em>–</em></p>
+                <p><span data-i18n="hero.lab.gross">Large</span><i><b></b></i><em>–</em></p>
+              </div>
+            </div>
+          </div>
+          <div class="ap-fuss">
+            <a class="ap-link" href="marke-optika.html" data-i18n="hero.lab.link">Optika microscopes</a>
+            <button type="button" class="ap-neu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><polyline points="4 4 4 9 9 9"/></svg>
+              <span data-i18n="hero.lab.neu">Repeat</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
