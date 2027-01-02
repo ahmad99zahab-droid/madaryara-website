@@ -528,7 +528,7 @@ const FALLBACK_EMAIL = 'sales@madaryara.com';
 const contactForm = document.querySelector('.contact-form');
 
 if (FORMSPREE_ID === 'YOUR_FORM_ID') {
-  console.warn('⚠️ Formspree nicht konfiguriert! Kontaktformular funktioniert nur mit mailto-Fallback. Bitte FORMSPREE_ID in script.js Zeile 279 setzen: https://formspree.io');
+  console.warn('Contact form: Formspree is not configured, using the mailto fallback. Set FORMSPREE_ID in js/script.js to deliver messages server-side.');
 }
 
 if (contactForm) {
@@ -571,11 +571,12 @@ if (contactForm) {
       // jeder Mail, obwohl der Besucher es ausgesucht hatte.
       const interest = (contactForm.querySelector('[name="product"]') || {}).value || '';
       const message = contactForm.querySelector('[name="message"]').value.trim();
-      const subject = encodeURIComponent(`Nachricht über die Website${interest ? ' – ' + interest : ''}`);
-      const body = encodeURIComponent(`Name: ${firstName} ${lastName}\nE-Mail: ${email}\nProdukt/Interesse: ${interest}\n\n${message}`);
+      // Die Mail geht an die Firma, und die liest Arabisch und Englisch.
+      const subject = encodeURIComponent(`Website enquiry${interest ? ' – ' + interest : ''}`);
+      const body = encodeURIComponent(`Name: ${firstName} ${lastName}\nEmail: ${email}${interest ? '\nProduct: ' + interest : ''}\n\n${message}`);
       setTimeout(() => { window.location.href = `mailto:${FALLBACK_EMAIL}?subject=${subject}&body=${body}`; }, 200);
       submitBtn.disabled = false;
-      submitBtn.textContent = t('form.submit') || 'Absenden';
+      submitBtn.textContent = t('form.submit') || 'Send Message';
       if (successMsg) successMsg.classList.add('visible');
       return;
     }
@@ -593,7 +594,7 @@ if (contactForm) {
       alert('Network error – please try again or email us directly at ' + FALLBACK_EMAIL);
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = t('form.submit') || 'Absenden';
+      submitBtn.textContent = t('form.submit') || 'Send Message';
     }
   });
 
@@ -818,7 +819,7 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     resultsGrid.innerHTML = '';
 
     if (catalogHits.length === 0 && brands.length === 0 && devices.length === 0) {
-      resultsGrid.innerHTML = `<div class="search-results-empty">${t('katalog.noSuggestions', 'Keine Geräte gefunden.')}</div>`;
+      resultsGrid.innerHTML = `<div class="search-results-empty">${t('katalog.noSuggestions', 'No devices found.')}</div>`;
       resultsGrid.hidden = false;
       return { catalog: 0, devices: 0, brands: 0 };
     }
@@ -874,11 +875,11 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     status.hidden = false;
     const q = input.value.trim();
     if (total === 0) {
-      status.textContent = t('katalog.statusNone', 'Keine Geräte gefunden für „{q}“.').replace('{q}', q);
+      status.textContent = t('katalog.statusNone', 'No devices found for “{q}”.').replace('{q}', q);
     } else {
       const tpl = total === 1
-        ? t('katalog.statusOne', '{n} Gerät gefunden für „{q}“.')
-        : t('katalog.statusMany', '{n} Geräte gefunden für „{q}“.');
+        ? t('katalog.statusOne', '{n} device found for “{q}”.')
+        : t('katalog.statusMany', '{n} devices found for “{q}”.');
       status.textContent = tpl.replace('{n}', total).replace('{q}', q);
     }
   }
@@ -2444,7 +2445,6 @@ function runWhileVisible(canvas, drawFrame) {
   if (!el) return;
 
   const wordsByLang = {
-    de: ['Mikroskope', 'pH-Messgeräte', 'Trockenschränke', 'Refraktometer', 'Präzisionswaagen', 'Sauerstoffmessgeräte'],
     en: ['Microscopes', 'pH Meters', 'Drying Ovens', 'Refractometers', 'Lab Balances', 'DO Meters'],
     ar: ['ميكروسكوبات', 'أجهزة pH', 'أفران تجفيف', 'مقاييس انكسار', 'موازين دقيقة', 'أجهزة أكسجين']
   };
@@ -3313,24 +3313,30 @@ function runWhileVisible(canvas, drawFrame) {
   const sichtbar = new Set();
   const zuletzt = new WeakMap();
 
-  function messen() {
-    const ox = window.scrollX, oy = window.scrollY;
-    karten.forEach((k) => {
-      const r = k.getBoundingClientRect();
-      if (!r.width) return;
-      mitten.set(k, { x: r.left + ox + r.width / 2, y: r.top + oy + r.height / 2,
-                      halb: Math.max(r.width, r.height) / 2 });
-    });
-  }
-
+  // Die Lage jeder Karte liefert der IntersectionObserver gleich mit. Selbst
+  // messen (getBoundingClientRect) hiess: mitten im Skript die ganze Seite
+  // neu setzen lassen - beim Laden zweimal, nach dem Sprachwechsel und nach
+  // load, zusammen gut 700 ms auf einem schwachen Handy. Der Beobachter
+  // rechnet dagegen mit dem Layout, das der Browser ohnehin fuer das naechste
+  // Bild macht. Die Lage ist dabei die vom letzten Bild; ein paar Pixel
+  // Abweichung beim schnellen Rollen sieht an einem Schatten niemand.
   const beobachter = new IntersectionObserver((eintraege) => {
+    const ox = window.scrollX, oy = window.scrollY;
     eintraege.forEach((e) => {
-      if (e.isIntersecting) { sichtbar.add(e.target); if (!mitten.has(e.target)) messen(); }
+      const r = e.boundingClientRect;
+      if (r.width) mitten.set(e.target, { x: r.left + ox + r.width / 2, y: r.top + oy + r.height / 2,
+                                          halb: Math.max(r.width, r.height) / 2 });
+      if (e.isIntersecting) sichtbar.add(e.target);
       else sichtbar.delete(e.target);
     });
     anstossen();
   }, { rootMargin: '120px' });
-  karten.forEach((k) => beobachter.observe(k));
+
+  // Neu beobachten meldet jede Karte sofort wieder - mit frischer Lage.
+  function messen() {
+    karten.forEach((k) => { beobachter.unobserve(k); beobachter.observe(k); });
+  }
+  messen();
 
   // Ruhezustand: Lampe ueber der Mitte des Bildausschnitts. Genau so liest
   // das Auge eine Flaeche ohnehin - Licht von oben.
@@ -3414,7 +3420,6 @@ function runWhileVisible(canvas, drawFrame) {
   addEventListener('load', () => { mitten.clear(); messen(); anstossen(); });
   document.addEventListener('i18n:change', () => { mitten.clear(); messen(); anstossen(); });
 
-  messen();
   anstossen();
 })();
 

@@ -4,6 +4,7 @@ const translations = {
       produkte: 'Products',
       vorteile: 'Advantages',
       referenzen: 'Testimonials',
+      wasserlabor: 'Water lab',
       faq: 'FAQ',
       kontakt: 'Contact',
       katalog: "Catalog",
@@ -23,6 +24,7 @@ const translations = {
       searchPlaceholder: "Search device, e.g. \"pH\", \"microscope\", \"Thermomac\" …",
       searchAria: "Search catalog",
       clearAria: "Clear search",
+      noSuggestions: "No devices found. Try a model number, a device type or a brand.",
       statusNone: "No devices found for “{q}”.",
       statusOne: "{n} device found for “{q}”.",
       statusMany: "{n} devices found for “{q}”.",
@@ -808,7 +810,7 @@ const translations = {
       zertifikate: "Certificates",
       agb: "Terms &amp; Conditions",
       zahlungVersand: "Payment &amp; Shipping",
-      copyright: '© 2026 Madar Yara Co. All rights reserved.',
+      copyright: '© 2027 Madar Yara Co. All rights reserved.',
       backToTopAria: 'Scroll to top',
       whatsappAria: 'Chat on WhatsApp'
     },
@@ -830,6 +832,7 @@ const translations = {
       produkte: 'المنتجات',
       vorteile: 'المزايا',
       referenzen: 'آراء العملاء',
+      wasserlabor: 'مختبر المياه',
       faq: 'الأسئلة الشائعة',
       kontakt: 'اتصل بنا',
       katalog: "الكتالوج",
@@ -849,6 +852,7 @@ const translations = {
       searchPlaceholder: "ابحث عن جهاز، مثل \"pH\"، \"ميكروسكوب\"، \"Thermomac\" …",
       searchAria: "البحث في الكتالوج",
       clearAria: "مسح البحث",
+      noSuggestions: "لا توجد أجهزة مطابقة. جرّب رقم موديل أو نوع جهاز أو اسم ماركة.",
       statusNone: "لا توجد أجهزة مطابقة لـ «{q}».",
       statusOne: "جهاز واحد مطابق لـ «{q}».",
       statusMany: "عدد الأجهزة المطابقة لـ «{q}»: {n}.",
@@ -928,7 +932,7 @@ const translations = {
       "unit": "مقاييس سرعة وأجهزة فحص",
     },
     brandpage: {
-      backLink: "العودة إلى الصفحة الرئيسية ←",
+      backLink: "→ العودة إلى الصفحة الرئيسية",
       home: "الرئيسية",
       subtitle: {
       newbrand: "أجهزة ومستلزمات مخبرية · عند الطلب",
@@ -1244,7 +1248,7 @@ const translations = {
     },
     product: { datasheet: '📄 تنزيل ورقة البيانات', moreDetails: 'مزيد من التفاصيل', lessDetails: 'تفاصيل أقل' },
     geraet: {
-      back: "رجوع إلى الماركة ←",
+      back: "→ رجوع إلى الماركة",
       ask: "اطلب عرض سعر",
       note: "طلب غير ملزم – نرد خلال ٢٤ ساعة.",
       more: "من نفس الماركة",
@@ -1278,7 +1282,7 @@ const translations = {
       },
       k: { device: "جهاز", supply: "مواد ومستهلكات", any: "الاثنين – أرني كل شيء" },
       anyBrand: "أي ماركة",
-      back: "رجوع ←",
+      back: "→ رجوع",
       reset: "ابدأ من جديد",
       resultHead: "{n} جهازًا يناسبك – اطلب سعر أي واحد منها",
       resultNone: "ما في شيء يطابق هالاختيار – جرّب جواب ثاني."
@@ -1571,7 +1575,7 @@ const translations = {
     cta: {
       title: 'هل أنت مستعد للتواصل معنا؟',
       desc: 'تواصل معنا اليوم للحصول على عرض سعر غير ملزم.',
-      btn: '← أرسل رسالتك الآن'
+      btn: 'أرسل رسالتك الآن ←'
     },
     kontakt: {
       tag: 'اتصل بنا',
@@ -1608,7 +1612,7 @@ const translations = {
       message: 'رسالتك',
       messagePlaceholder: 'صف احتياجاتك أو الكمية المطلوبة أو أسئلتك …',
       consent: 'لقد قرأت <a href="datenschutz.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وأوافق عليها. *',
-      submit: '← إرسال الرسالة',
+      submit: 'إرسال الرسالة ←',
       whatsapp: 'واتساب',
       whatsappAria: 'راسلنا عبر الواتساب',
       whatsappNote: 'بتفضّل الواتساب؟ ضغطة واحدة ورسالتك جاهزة.',
@@ -1634,7 +1638,7 @@ const translations = {
       zertifikate: "الشهادات",
       agb: "الشروط والأحكام",
       zahlungVersand: "الدفع والشحن",
-      copyright: '© 2026 Madar Yara Co. جميع الحقوق محفوظة.',
+      copyright: '© 2027 Madar Yara Co. جميع الحقوق محفوظة.',
       backToTopAria: 'العودة إلى الأعلى',
       whatsappAria: 'تواصل عبر واتساب'
     },

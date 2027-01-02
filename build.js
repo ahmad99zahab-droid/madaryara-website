@@ -110,13 +110,13 @@ function buildDeviceIndex() {
       // "Auf Anfrage" ist keine Beschreibung, sondern ihr Fehlen.
       if (text && text[1] && text[1] !== 'shared.onRequest') {
         geraet.dk = text[1];
-        geraet.d = text[2].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+        geraet.d = ent(text[2].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim());
       }
       devices.push(geraet);
       count++;
     }
 
-    if (count) brands.push({ name, page: file, logo: logo ? logo[1] : null, count, g: fach[0], k: fach[1], sk: sub ? sub[1] : null, st: sub ? sub[2].trim() : '' });
+    if (count) brands.push({ name, page: file, logo: logo ? logo[1] : null, count, g: fach[0], k: fach[1], sk: sub ? sub[1] : null, st: sub ? ent(sub[2].trim()) : '' });
   }
 
   if (ohneFach.length) console.log('devices.json : kein Fach fuer', ohneFach.join(', '), '- bitte MARKENFACH ergaenzen');
@@ -250,8 +250,22 @@ function buildSpinIndex() {
 // oder auf die Markenseite.
 const SEITE = 'https://www.madaryara.com/';
 
+// Umlaute und Akzente werden zum Grundbuchstaben (Büchner -> buchner), sonst
+// stand "b-chner" in der Adresse.
 function slug(text) {
-  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+// Texte, die aus dem HTML der Markenseiten gelesen werden, tragen dort schon
+// Entities (&amp;). Reicht man sie so weiter, kodiert escAttr sie ein zweites
+// Mal, und in der Suchmaschine stand "Colour &amp;amp; gloss measurement".
+// Also beim Lesen in Klartext zurueck, beim Schreiben genau einmal kodieren.
+function ent(text) {
+  const namen = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', ndash: '\u2013', mdash: '\u2014' };
+  return String(text)
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n) => (n.toLowerCase() in namen ? namen[n.toLowerCase()] : m));
 }
 
 function escAttr(text) {
@@ -340,7 +354,12 @@ function buildDevicePages(index) {
     const model = d.n.startsWith(d.b) ? d.n.slice(d.b.length).trim() : d.n;
     const url = SEITE + d.u;
     const titel = d.n + ' \u2013 ' + marke.name + ' | Madar Yara Co.';
-    const text = d.d || (marke.st.split('\u00b7')[0].trim() + ' from ' + marke.name + '. Available on request from Madar Yara Co.');
+    // 437 Geraete haben keine eigene Beschreibung. Bisher teilten sich alle
+    // einer Marke denselben Satz - 67 Borosil-Seiten mit identischer
+    // Beschreibung, was die Suchmaschine als Doppel liest. Mit dem
+    // Geraetenamen vorne ist jede Seite wieder eine eigene.
+    const fach = marke.st.split('\u00b7')[0].trim();
+    const text = d.d || (d.n + (fach ? ': ' + fach : '') + ' from ' + marke.name + '. Available on request from Madar Yara Co.');
 
     const daten = {
       '@context': 'https://schema.org',
@@ -421,6 +440,16 @@ function buildSitemap(seiten) {
 
   // Alles bisherige behalten, nur den Geraeteteil neu setzen.
   const ohne = alt.replace(/[ \t]*<url>\s*<loc>[^<]*\/geraet-[^<]*<\/loc>[\s\S]*?<\/url>\r?\n/g, '');
+  // Eine Seite mit noindex gehoert nicht in die Sitemap - sonst sagt man der
+  // Suchmaschine im selben Atemzug "nimm sie auf" und "nimm sie nicht auf".
+  // Betrifft die Rechtsseiten, solange sie Entwuerfe sind; sobald dort das
+  // noindex faellt, kommen sie hier von selbst wieder hinein.
+  const gesperrt = (rel) => {
+    const f = rel || 'index.html';
+    return fs.existsSync(f) && /<meta name="robots" content="[^"]*noindex/.test(fs.readFileSync(f, 'utf8'));
+  };
+  const bereinigt = ohne.replace(/[ \t]*<url>\s*<loc>[^<]*?\/([^/<]*)<\/loc>[\s\S]*?<\/url>\r?\n/g,
+    (ganz, rel) => (gesperrt(rel) ? '' : ganz));
   const datum = new Date().toISOString().slice(0, 10);
   const block = seiten.map((p) => [
     '  <url>',
@@ -431,7 +460,7 @@ function buildSitemap(seiten) {
     '  </url>',
   ].join('\r\n')).join('\r\n');
 
-  const neu = ohne.replace('</urlset>', block + '\r\n</urlset>');
+  const neu = bereinigt.replace('</urlset>', block + '\r\n</urlset>');
   if (neu !== alt) fs.writeFileSync(datei, neu);
   console.log('sitemap.xml  :', (neu.match(/<url>/g) || []).length, 'Adressen');
 }
