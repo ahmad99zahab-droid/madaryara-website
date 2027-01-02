@@ -1,3 +1,7 @@
 node_modules/
 .claude/
 .aicode/
+# Arbeitsreste und Unterlagen - bleiben auf dem Rechner, nicht auf der Website
+tmp_work/
+FDO.pdf
+LUMISO EXPERT PALINTEST Photometer.docx
