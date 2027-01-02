@@ -2058,7 +2058,18 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
   const bitteRuhig = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!mitMaus.matches || bitteRuhig.matches) return;
 
-  let lupe = null, aktuell = null, offen = false, x = 0, y = 0, kasten = null;
+  let lupe = null, aktuell = null, ueber = null, form = null;
+  let offen = false, x = 0, y = 0, imFenster = false, rollTimer = 0, nachTimer = 0;
+  // Die Lupe hat einen Rand, und ihr Hintergrund beginnt innerhalb davon.
+  // Die Mitte fuer den Ausschnitt liegt also um die Randbreite naeher am
+  // Ursprung als die Mitte des ganzen Kreises - sonst sass das Bild 2px
+  // schraeg versetzt. Gemessen einmal nach dem Bauen.
+  let halb = GROESSE / 2, mitte = GROESSE / 2;
+  // Dateien, die zu klein sind, merkt sie sich nach Adresse, nicht nach
+  // Element: das Detailfenster zeigt in demselben <img> nacheinander
+  // verschiedene Geraete.
+  const zuKlein = new Set();
+  const wartet = new WeakSet();     // Fotos, auf deren load schon jemand wartet
 
   function bauen() {
     if (lupe) return lupe;
@@ -2068,71 +2079,153 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
     lupe.style.width = GROESSE + 'px';
     lupe.style.height = GROESSE + 'px';
     document.body.appendChild(lupe);
+    halb = lupe.offsetWidth / 2;
+    mitte = halb - lupe.clientLeft;
     return lupe;
   }
 
   function taugt(img) {
     if (!img || !img.complete || !img.naturalWidth) return false;
-    if (img.naturalWidth < MINDESTBREITE) return false;
+    const adresse = img.currentSrc || img.src;
+    if (zuKlein.has(adresse)) return false;
+    if (img.naturalWidth < MINDESTBREITE) { zuKlein.add(adresse); return false; }
     const r = img.getBoundingClientRect();
     // Lohnt nur, wenn die Datei deutlich mehr hergibt als das, was zu sehen ist.
     return r.width > 40 && img.naturalWidth > r.width * 1.4;
   }
 
-  function malen() {
-    offen = false;
-    if (!aktuell || !kasten) return;
-    // Der Punkt unter dem Zeiger bleibt unter dem Zeiger, nur groesser.
-    const px = (x - kasten.left) / kasten.width;
-    const py = (y - kasten.top) / kasten.height;
-    const b = kasten.width * ZOOM;
-    const h = kasten.height * ZOOM;
-    lupe.style.backgroundSize = b + 'px ' + h + 'px';
-    lupe.style.backgroundPosition = (GROESSE / 2 - px * b) + 'px ' + (GROESSE / 2 - py * h) + 'px';
-    lupe.style.transform = 'translate3d(' + (x - GROESSE / 2) + 'px, ' + (y - GROESSE / 2) + 'px, 0)';
+  // Wo im Rahmen das Foto wirklich steht. Die Karten geben dem Bild einen
+  // Innenabstand und object-fit: contain - das Foto ist kleiner als sein
+  // Rahmen und sitzt in der Mitte. Bisher wurde die Datei ueber den ganzen
+  // Rahmen gespannt: auf den breiten Katalogkarten war die Vergroesserung
+  // verzerrt und zeigte eine andere Stelle als die unter dem Zeiger.
+  function formLesen(img) {
+    const cs = getComputedStyle(img);
+    const pos = cs.objectPosition.split(' ');
+    const anteil = (v) => (v && v.endsWith('%') ? parseFloat(v) / 100 : 0.5);
+    return {
+      fit: cs.objectFit,
+      l: parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth),
+      r: parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth),
+      o: parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth),
+      u: parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth),
+      px: anteil(pos[0]), py: anteil(pos[1] || pos[0]),
+    };
   }
 
-  function bewegen(e) {
-    x = e.clientX; y = e.clientY;
+  // In jedem Bild neu gemessen: die Karte hebt sich beim Drueberfahren um
+  // 5px, das Katalogfoto waechst um 4 %. Ein einmal beim Hineinfahren
+  // gemessener Rahmen lag danach daneben.
+  function bildflaeche(img) {
+    const r = img.getBoundingClientRect();
+    const s = img.offsetWidth ? r.width / img.offsetWidth : 1;   // Vergroesserung durch transform
+    const f = form;
+    const kl = r.left + f.l * s, ko = r.top + f.o * s;
+    const kb = r.width - (f.l + f.r) * s, kh = r.height - (f.o + f.u) * s;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const drin = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    let b = kb, h = kh;                                          // fill: gestreckt wie angezeigt
+    if (f.fit === 'contain' || f.fit === 'scale-down' || f.fit === 'cover') {
+      let m = f.fit === 'cover' ? Math.max(kb / nw, kh / nh) : Math.min(kb / nw, kh / nh);
+      if (f.fit === 'scale-down') m = Math.min(m, s);
+      b = nw * m; h = nh * m;
+    } else if (f.fit === 'none') { b = nw * s; h = nh * s; }
+    return { left: kl + (kb - b) * f.px, top: ko + (kh - h) * f.py, width: b, height: h, drin };
+  }
+
+  function malen() {
+    offen = false;
+    if (!aktuell) return;
+    const k = bildflaeche(aktuell);
+    // Das Foto kann unter dem Zeiger wegruecken, ohne dass die Maus sich
+    // bewegt - die Karte hebt sich beim Drueberfahren um 5px. Stand der Zeiger
+    // am unteren Rand, lag er danach neben dem Foto, und die Lupe blieb offen.
+    if (!k.drin) { schliessen(); return; }
+    // Der Punkt unter dem Zeiger bleibt unter dem Zeiger, nur groesser.
+    const px = (x - k.left) / k.width;
+    const py = (y - k.top) / k.height;
+    const b = k.width * ZOOM;
+    const h = k.height * ZOOM;
+    lupe.style.backgroundSize = b + 'px ' + h + 'px';
+    lupe.style.backgroundPosition = (mitte - px * b) + 'px ' + (mitte - py * h) + 'px';
+    lupe.style.transform = 'translate3d(' + (x - halb) + 'px, ' + (y - halb) + 'px, 0)';
+  }
+
+  function anstossen() {
     if (!offen) { offen = true; requestAnimationFrame(malen); }
+  }
+
+  function oeffnen(img) {
+    aktuell = img;
+    form = formLesen(img);
+    bauen();
+    lupe.style.backgroundImage = 'url("' + (img.currentSrc || img.src).replace(/"/g, '%22') + '")';
+    lupe.classList.add('visible');
+    malen();
+    // Wenn die Karte sich fertig gehoben hat, einmal nachsehen, ob der Zeiger
+    // noch auf dem Foto steht (auch wenn die Maus stillhaelt).
+    clearTimeout(nachTimer);
+    nachTimer = setTimeout(() => {
+      if (!aktuell || !imFenster) return;
+      pruefen(document.elementFromPoint(x, y));
+      if (aktuell) anstossen();
+    }, 380);
   }
 
   function schliessen() {
     if (!aktuell) return;
-    aktuell = null; kasten = null;
+    aktuell = null; form = null;
     if (lupe) lupe.classList.remove('visible');
-    document.removeEventListener('pointermove', bewegen);
   }
 
-  document.addEventListener('pointerover', (e) => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    const img = e.target.closest ? e.target.closest(AUSWAHL) : null;
-    if (!img) { if (aktuell && !e.target.closest(AUSWAHL)) schliessen(); return; }
+  // Welches Foto liegt unter dem Zeiger? Bisher oeffnete nur das Hineinfahren
+  // die Lupe. War sie einmal zu - nach einem Dreh am Mausrad, oder weil das
+  // Foto noch lud -, blieb sie zu, bis die Maus das Foto verlassen hatte und
+  // wiederkam. Fuer den Besucher hing die Lupe. Jetzt entscheidet jede
+  // Bewegung neu, und das kostet nur ein closest().
+  function pruefen(ziel) {
+    const img = ziel && ziel.closest ? ziel.closest(AUSWAHL) : null;
+    ueber = img;
     if (img === aktuell) return;
-    if (!taugt(img)) { schliessen(); return; }
-
-    aktuell = img;
-    kasten = img.getBoundingClientRect();
-    bauen();
-    lupe.style.backgroundImage = 'url("' + (img.currentSrc || img.src).replace(/"/g, '%22') + '")';
-    lupe.classList.add('visible');
-    x = e.clientX; y = e.clientY;
-    malen();
-    document.addEventListener('pointermove', bewegen, { passive: true });
-  }, true);
-
-  document.addEventListener('pointerout', (e) => {
-    if (!aktuell) return;
-    const nach = e.relatedTarget;
-    if (nach && nach.closest && nach.closest(AUSWAHL) === aktuell) return;
+    if (img && taugt(img)) { oeffnen(img); return; }
     schliessen();
+    // Laedt das Foto noch, geht die Lupe auf, sobald es da ist - wenn die
+    // Maus dann noch darauf steht.
+    if (img && !img.complete && !wartet.has(img)) {
+      wartet.add(img);
+      img.addEventListener('load', () => {
+        wartet.delete(img);
+        if (ueber === img && !aktuell && taugt(img)) oeffnen(img);
+      }, { once: true });
+    }
+  }
+
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    x = e.clientX; y = e.clientY; imFenster = true;
+    pruefen(e.target);
+    if (aktuell) anstossen();
+  }, { passive: true });
+
+  // Verlaesst die Maus das Fenster, kommt keine Bewegung mehr, die schliessen
+  // koennte - also hier.
+  document.addEventListener('pointerout', (e) => {
+    if (e.relatedTarget) return;
+    imFenster = false; ueber = null; schliessen();
   }, true);
 
-  // Beim Scrollen verschiebt sich das Bild unter der Lupe - lieber zumachen,
-  // als einen falschen Ausschnitt zeigen.
-  window.addEventListener('scroll', schliessen, { passive: true });
+  // Beim Rollen wandert das Foto unter dem stillstehenden Zeiger weg. Waehrend
+  // des Rollens ist die Lupe zu; steht die Seite wieder, schaut sie nach, was
+  // jetzt unter dem Zeiger liegt, und geht von selbst wieder auf.
+  window.addEventListener('scroll', () => {
+    schliessen();
+    clearTimeout(rollTimer);
+    rollTimer = setTimeout(() => {
+      if (imFenster) pruefen(document.elementFromPoint(x, y));
+    }, 140);
+  }, { passive: true });
   window.addEventListener('resize', schliessen);
-  window.addEventListener('blur', schliessen);
+  window.addEventListener('blur', () => { imFenster = false; schliessen(); });
   // Der Lichtkasten und das Detailfenster legen sich darueber.
   document.addEventListener('details:open', schliessen);
 })();
@@ -2344,22 +2437,30 @@ document.querySelectorAll('.scroll-wrap').forEach(wrap => {
 // visitor was far down the page or the tab was hidden. This keeps a loop
 // running only while its canvas is actually on screen.
 function runWhileVisible(canvas, drawFrame) {
-  let rafId = null;
+  let rafId = null, timerId = null;
   let onScreen = false;
-  let zuletzt = 0;
   const ABSTAND = 1000 / 30;   // 30 Bilder je Sekunde reichen fuer Teilchen
 
-  function frame(jetzt) {
+  // Bisher bat die Schleife in jedem Bild um das naechste und liess dann
+  // jedes zweite aus. Aber schon die Bitte laesst den Browser ein ganzes Bild
+  // bauen - Sichtbarkeit aller beobachteten Elemente pruefen, Stil, Ebenen
+  // an die Grafikkarte geben. Die Startseite arbeitete so auch im Stillstand
+  // ohne Pause, auf einem schwachen Handy fast ununterbrochen. Jetzt wartet
+  // ein Zeitgeber die Luecke ab, und gebeten wird nur um Bilder, die auch
+  // gezeichnet werden.
+  function frame() {
     rafId = null;
     if (!onScreen || document.hidden) return;
-    if (jetzt - zuletzt >= ABSTAND) {
-      zuletzt = jetzt;
-      drawFrame();
-    }
-    rafId = requestAnimationFrame(frame);
+    drawFrame();
+    // Etwas kuerzer als der Abstand: das naechste Bild des Bildschirms
+    // kommt ohnehin noch dazu.
+    timerId = setTimeout(() => { timerId = null; rafId = requestAnimationFrame(frame); }, ABSTAND - 8);
   }
-  function start() { if (rafId === null && onScreen && !document.hidden) rafId = requestAnimationFrame(frame); }
-  function stop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+  function start() { if (rafId === null && timerId === null && onScreen && !document.hidden) rafId = requestAnimationFrame(frame); }
+  function stop() {
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    if (timerId !== null) { clearTimeout(timerId); timerId = null; }
+  }
 
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(es => {

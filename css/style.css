@@ -5105,6 +5105,10 @@ html[dir="rtl"] .berater-back { direction: rtl; }
   overflow: hidden;
   z-index: 1;
   pointer-events: none;
+  /* Damit die Abtastlinien ihren Weg in cqh angeben koennen (siehe unten).
+     Die Flaeche hat ihre Groesse vom Kopfbereich, nicht von ihrem Inhalt -
+     die Groessen-Eindaemmung aendert an ihr also nichts. */
+  container-type: size;
 }
 
 /* Microscope field-of-view circles */
@@ -5150,6 +5154,7 @@ html[dir="rtl"] .berater-back { direction: rtl; }
 .lab-scan {
   position: absolute;
   left: 0; right: 0;
+  top: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(34,211,238,0.35) 30%, rgba(99,102,241,0.4) 60%, transparent);
   animation: scan-move 8s linear infinite;
@@ -5157,11 +5162,23 @@ html[dir="rtl"] .berater-back { direction: rtl; }
 .lab-scan-1 { animation-delay: 0s;   }
 .lab-scan-2 { animation-delay: 2.7s; opacity: 0.6; }
 .lab-scan-3 { animation-delay: 5.4s; opacity: 0.4; }
+/* Die Linien wanderten ueber top - das hiess: in jedem Bild die ganze Seite
+   neu setzen, 50-mal je Sekunde, auch wenn niemand etwas tat. transform
+   erledigt die Grafikkarte allein. 100cqh ist die Hoehe der Flaeche. */
 @keyframes scan-move {
-  0%   { top: -2px; opacity: 0; }
+  0%   { transform: translateY(-2px); opacity: 0; }
   5%   { opacity: 1; }
   95%  { opacity: 0.5; }
-  100% { top: 100%; opacity: 0; }
+  100% { transform: translateY(100cqh); opacity: 0; }
+}
+/* Aeltere Browser ohne Container-Einheiten behalten den alten Weg. */
+@supports not (height: 1cqh) {
+  @keyframes scan-move {
+    0%   { top: -2px; opacity: 0; }
+    5%   { opacity: 1; }
+    95%  { opacity: 0.5; }
+    100% { top: 100%; opacity: 0; }
+  }
 }
 
 /* Molecule SVGs */
@@ -5211,17 +5228,23 @@ html[dir="rtl"] .berater-back { direction: rtl; }
   overflow: hidden;
 }
 .lab-measure-2 { bottom: 30%; left: 8%; width: 90px; animation-delay: 1s; }
+/* Der Balken wuchs ueber width - ebenfalls ein neues Layout je Bild. Jetzt
+   waechst er per scaleX von seiner Anfangskante aus; im Arabischen beginnt
+   ein Block rechts, also waechst er dort wie bisher von rechts. */
 .lab-measure-fill {
+  width: 100%;
   height: 100%;
   background: linear-gradient(90deg, var(--accent), var(--accent2));
   border-radius: 4px;
+  transform-origin: left center;
   animation: measure-run 3.5s ease-in-out infinite;
 }
+html[dir="rtl"] .lab-measure-fill { transform-origin: right center; }
 .lab-measure-fill-2 { animation: measure-run 4.5s ease-in-out infinite reverse; }
 @keyframes measure-run {
-  0%   { width: 5%; }
-  60%  { width: 100%; }
-  100% { width: 5%; }
+  0%   { transform: scaleX(0.05); }
+  60%  { transform: scaleX(1); }
+  100% { transform: scaleX(0.05); }
 }
 
 /* ══════════════════════════════════
