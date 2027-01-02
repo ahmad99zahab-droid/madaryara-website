@@ -2435,12 +2435,17 @@
           <button type="button" class="wasser-knopf" role="radio" aria-checked="false" tabindex="-1" data-wasser="abwasser"><span class="wasser-name" data-i18n="wasserlabor.wasser.abwasser">Wastewater, untreated</span></button>
         </div>
         <!-- Das Glas faerbt und truebt sich nach der gewaehlten Wasserart -->
-        <div class="wasser-glas" aria-hidden="true">
-          <div class="wasser-glas-korpus">
+        <div class="wasser-glas">
+          <!-- Der Messstift steht vor dem Glaskoerper, damit Wasser und Glas ueber ihn malen -->
+          <button type="button" class="wasser-sonde" aria-pressed="false" hidden
+                  aria-label="Measuring pen (simulation): drag it into the water or press Enter"
+                  data-i18n-aria="wasserlabor.sondeAria"><svg viewBox="0 0 30 125" aria-hidden="true" focusable="false"><rect class="sonde-kappe" x="7" y="0" width="16" height="9" rx="3.5"/><rect class="sonde-koerper" x="3" y="5" width="24" height="78" rx="7"/><rect class="sonde-lcd" x="7.5" y="15" width="15" height="19" rx="2.5"/><rect class="sonde-balken" x="10" y="27" width="2.4" height="4"/><rect class="sonde-balken" x="13.8" y="24" width="2.4" height="7"/><rect class="sonde-balken" x="17.6" y="20" width="2.4" height="11"/><circle class="sonde-taste" cx="15" cy="45" r="3.6"/><rect class="sonde-streifen" x="3" y="58" width="24" height="3"/><rect class="sonde-kragen" x="7.5" y="81" width="15" height="9" rx="1.5"/><rect class="sonde-glas" x="11" y="88" width="8" height="29" rx="2.5"/><path class="sonde-draht" d="M15 91V116"/><circle class="sonde-glas" cx="15" cy="118.5" r="5.5"/></svg></button>
+          <div class="wasser-glas-korpus" aria-hidden="true">
             <div class="wasser-glas-fuellung"></div>
             <div class="wasser-glas-glanz"></div>
           </div>
         </div>
+        <p class="wasser-sonde-hinweis" aria-live="polite" data-i18n="wasserlabor.sondeRein" hidden>Drag the pen into the water to take a reading.</p>
       </div>
 
       <!-- Kacheln 2 bis 5: die vier Messgroessen -->

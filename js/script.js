@@ -35,6 +35,424 @@
   }
 })();
 
+// ── DER TAUCHGANG ────────────────────────────────────────────────────────────
+// Wer nach unten rollt, taucht ab: Das Wasser wird dunkler, das Lichtnetz vom
+// Beckenboden verblasst, und am Rand zeigt ein Tiefenmesser, wie weit unten
+// man ist. Die dunkle Lage liegt zwischen Lichtnetz und Staub. So schwindet
+// das Licht von oben, die leuchtenden Teilchen aber bleiben - wie Plankton in
+// der Tiefe.
+//
+// Das Abdunkeln kostet beim Rollen nichts: Wo der Browser scrollgesteuerte
+// Animationen kennt, rechnet der Compositor die Deckkraft selbst, ohne dass
+// das Skript einen Finger ruehrt. Sonst schreibt das Skript sie einmal pro
+// Bild. Der Tiefenmesser braucht in jedem Fall das Skript; er erscheint nur
+// auf breiten Schirmen (ab 1280px), wo neben dem Inhalt Platz ist, und nur auf Seiten,
+// die lang genug zum Tauchen sind - bei zwei Bildschirmhoehen waere jeder
+// Meter ein Ruck.
+(function () {
+  const kaustik = document.querySelector('.bg-kaustik');
+  if (!kaustik) return;
+  const html = document.documentElement;
+
+  const tiefe = document.createElement('div');
+  tiefe.className = 'bg-tiefe';
+  tiefe.setAttribute('aria-hidden', 'true');
+  kaustik.after(tiefe);
+
+  // Meter am Seitenende. Eine feste Zahl statt einer, die mit der Seite
+  // waechst: so bedeutet "20 m" ueberall "halb unten".
+  const TIEFSTE = 40;
+  const selbst = !(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+
+  const messer = document.createElement('div');
+  messer.className = 'tiefenmesser';
+  messer.setAttribute('aria-hidden', 'true');
+  messer.innerHTML =
+    '<span class="tiefenmesser-name" data-i18n="effekte.tiefe">Depth</span>' +
+    '<span class="tiefenmesser-wert"><b>0</b><span data-i18n="effekte.meter">m</span></span>' +
+    '<span class="tiefenmesser-spur">' +
+      [0, 10, 20, 30, 40].map((m) => '<i style="top:' + (m / TIEFSTE * 100) + '%"></i>').join('') +
+      '<span class="tiefenmesser-marke"></span>' +
+    '</span>';
+  document.body.appendChild(messer);
+  const zahl = messer.querySelector('b');
+  const marke = messer.querySelector('.tiefenmesser-marke');
+  const spur = messer.querySelector('.tiefenmesser-spur');
+  // Gemessen: Bei 1280px reichen Karten bis 52px an den Fensterrand. Der
+  // Messer ist 34px breit und steht 6px vom Rand - darunter wird es eng.
+  const breit = window.matchMedia('(min-width: 1280px)');
+
+  let weg = 0, spurHoehe = 0, lang = false, geplant = false, meter = -1, sicht = null;
+
+  // Nur hier wird gemessen - beim Laden, wenn die Seite waechst, und wenn
+  // sich das Fenster aendert. Beim Rollen selbst wird nur noch gerechnet.
+  function vermessen() {
+    const h = html.scrollHeight;
+    weg = Math.max(0, h - innerHeight);
+    lang = h > innerHeight * 3;
+    html.classList.toggle('taucht', lang);
+    spurHoehe = spur.offsetHeight;
+    planen();
+  }
+
+  function planen() {
+    if (!geplant) { geplant = true; requestAnimationFrame(malen); }
+  }
+
+  function malen() {
+    geplant = false;
+    const f = lang && weg > 0 ? Math.min(1, Math.max(0, window.scrollY / weg)) : 0;
+    if (selbst) tiefe.style.opacity = f.toFixed(3);
+    if (!lang || !breit.matches) return;
+    // Oben am Strand braucht niemand einen Tiefenmesser.
+    const an = window.scrollY > 80;
+    if (an !== sicht) { sicht = an; messer.classList.toggle('ist-sichtbar', an); }
+    marke.style.transform = 'translateY(' + (f * spurHoehe).toFixed(1) + 'px)';
+    const m = Math.round(f * TIEFSTE);
+    if (m !== meter) { meter = m; zahl.textContent = m; }
+  }
+
+  addEventListener('scroll', planen, { passive: true });
+  addEventListener('resize', vermessen, { passive: true });
+  addEventListener('load', vermessen);
+  if (breit.addEventListener) breit.addEventListener('change', vermessen);
+  // Die Seite waechst noch, waehrend Bilder laden oder eine Markenseite
+  // weitere Geraete aufklappt. Der Beobachter meldet sich auch einmal
+  // sofort - das ist die erste Messung.
+  if (window.ResizeObserver) new ResizeObserver(vermessen).observe(document.body);
+  else vermessen();
+})();
+
+// ── LEISE KLAENGE, NUR AUF WUNSCH ────────────────────────────────────────────
+// Kein einziger Ton ohne Zustimmung: Der Schalter steht auf aus, bis der
+// Besucher ihn umlegt, und die Wahl bleibt gespeichert. Die Klaenge sind
+// keine Dateien, sie entstehen mit Web Audio aus ein paar Sinustoenen - es
+// gibt nichts zu laden, und leise sind sie von Natur aus.
+//
+// Ein Browser laesst Klang erst nach einer Geste des Besuchers zu. Deshalb
+// entsteht der AudioContext in einem Klick oder Tastendruck, nie vorher. Ein
+// Klang, den etwas anderes ausloest, faellt dann einfach weg, statt eine
+// Warnung in die Konsole zu schreiben.
+const Ton = (function () {
+  const SCHLUESSEL = 'madaryara-ton';
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let an = false;
+  try { an = localStorage.getItem(SCHLUESSEL) === 'an'; } catch (e) { /* privat */ }
+  let ctx = null, summe = null;
+
+  function wecken() {
+    if (!AC) return;
+    if (!ctx) {
+      try { ctx = new AC(); } catch (e) { ctx = null; return; }
+      summe = ctx.createGain();
+      summe.gain.value = 0.5;
+      // Ein weicher Tiefpass nimmt allen Klaengen die Schaerfe.
+      const weich = ctx.createBiquadFilter();
+      weich.type = 'lowpass';
+      weich.frequency.value = 4800;
+      summe.connect(weich);
+      weich.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }
+
+  // War der Ton vom letzten Besuch noch an, wartet er auf die erste Geste.
+  const geste = () => { if (an) wecken(); };
+  document.addEventListener('pointerdown', geste, { capture: true, passive: true });
+  document.addEventListener('keydown', geste, { capture: true });
+
+  // Ein Ton: Sinus (oder Dreieck), der von einer Hoehe zur anderen gleitet,
+  // mit kurzem Anschlag und exponentiellem Ausklingen.
+  function ton(t, o) {
+    const osz = ctx.createOscillator(), g = ctx.createGain();
+    osz.type = o.typ || 'sine';
+    osz.frequency.setValueAtTime(o.von, t);
+    if (o.bis) osz.frequency.exponentialRampToValueAtTime(o.bis, t + (o.gleiten || o.dauer));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(o.spitze, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + o.dauer);
+    osz.connect(g);
+    g.connect(summe);
+    osz.start(t);
+    osz.stop(t + o.dauer + 0.03);
+  }
+
+  const KLAENGE = {
+    // Ein Tropfen: ein Sinus, der in 70 ms steil nach oben zieht.
+    tropfen: (t) => ton(t, { von: 380, bis: 1250, gleiten: 0.07, dauer: 0.18, spitze: 0.3 }),
+    // Eintauchen: ein dumpfer Plopp, dann eine kleine Blase.
+    eintauchen: (t) => {
+      ton(t, { von: 180, bis: 520, gleiten: 0.09, dauer: 0.2, spitze: 0.3 });
+      ton(t + 0.09, { von: 640, bis: 1500, gleiten: 0.05, dauer: 0.12, spitze: 0.11 });
+    },
+    auftauchen: (t) => ton(t, { von: 900, bis: 430, gleiten: 0.08, dauer: 0.14, spitze: 0.13 }),
+    klick: (t) => ton(t, { typ: 'triangle', von: 1500, bis: 900, gleiten: 0.025, dauer: 0.05, spitze: 0.1 }),
+    // Das Messgeraet meldet: Wert steht.
+    piep: (t) => {
+      ton(t, { von: 1870, dauer: 0.08, spitze: 0.06 });
+      ton(t + 0.11, { von: 2490, dauer: 0.1, spitze: 0.05 });
+    },
+  };
+
+  function spielen(name) {
+    const k = KLAENGE[name];
+    if (!an || !ctx || !k) return;
+    if (ctx.state === 'running') { k(ctx.currentTime + 0.005); return; }
+    // Steht der Context noch, weil die Geste eben erst kam, holt ihn die
+    // Geste gleich zurueck. Kommt er nicht rasch, war es keine Geste - dann
+    // lieber still als verspaetet.
+    const start = performance.now();
+    ctx.resume().then(() => {
+      if (performance.now() - start < 200) k(ctx.currentTime + 0.005);
+    }).catch(() => {});
+  }
+
+  function setzen(neu) {
+    an = !!neu && !!AC;
+    try { localStorage.setItem(SCHLUESSEL, an ? 'an' : 'aus'); } catch (e) { /* privat */ }
+    if (an) { wecken(); spielen('tropfen'); }
+    document.dispatchEvent(new CustomEvent('ton:change', { detail: { an } }));
+  }
+
+  return { spielen, setzen, moeglich: !!AC, get an() { return an; } };
+})();
+
+// ── LICHT, DAS DER NEIGUNG FOLGT ─────────────────────────────────────────────
+// Auf dem Handy gibt es keinen Zeiger, der die Lampe fuehren koennte. Dafuer
+// hat es einen Lagesensor: Wer das Telefon kippt, dem fliesst das Licht ueber
+// die Karten zur tieferen Seite hin, wie Wasser in einer Schale. Das
+// Lichtnetz im Hintergrund verschiebt sich dabei ein wenig gegen die Blasen -
+// das gibt dem Bild Tiefe.
+//
+// Die Haltung, in der jemand das Telefon haelt, ist die Mitte. Sie wandert
+// langsam mit, damit das Licht nicht schief haengen bleibt, wenn sich jemand
+// anders hinsetzt. Android liefert die Lage ohne Nachfrage, iOS erst nach
+// einem Tipp auf den Schalter - die Erlaubnis darf nur aus einer Geste heraus
+// erfragt werden.
+const Neigung = (function () {
+  const SCHLUESSEL = 'madaryara-neigung';
+  const Sensor = window.DeviceOrientationEvent;
+  const mussFragen = !!Sensor && typeof Sensor.requestPermission === 'function';
+  const moeglich = !!Sensor
+    && window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let wahl = null;
+  try { wahl = localStorage.getItem(SCHLUESSEL); } catch (e) { /* privat */ }
+
+  const kaustik = document.querySelector('.bg-kaustik');
+  const blasen = document.querySelector('.bubbles');
+  let an = false, verfuegbar = moeglich, mitte = null, signal = false, probe = 0, erlaubt = false;
+  let zx = 0, zy = 0, x = 0, y = 0, laeuft = false;
+  let geschrieben = { x: 0, y: 0 }, gemeldet = null;
+
+  const klemmen = (v) => Math.max(-1, Math.min(1, v));
+
+  function lesen(e) {
+    if (e.beta == null || e.gamma == null) return;
+    signal = true;
+    // Quer gehalten tauschen die Achsen die Rollen.
+    const w = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let gx = e.gamma, gy = e.beta;
+    if (w === 90) { gx = e.beta; gy = -e.gamma; }
+    else if (w === 270 || w === -90) { gx = -e.beta; gy = e.gamma; }
+    else if (w === 180) { gx = -e.gamma; gy = -e.beta; }
+    if (!mitte) mitte = { x: gx, y: gy };
+    mitte.x += (gx - mitte.x) * 0.004;
+    mitte.y += (gy - mitte.y) * 0.004;
+    // Zwanzig Grad Kippen sind der volle Ausschlag.
+    zx = klemmen((gx - mitte.x) / 20);
+    zy = klemmen((gy - mitte.y) / 20);
+    anstossen();
+  }
+
+  function anstossen() {
+    if (!laeuft) { laeuft = true; requestAnimationFrame(schritt); }
+  }
+
+  // Der Sensor zittert. Geglaettet wird hier, geschrieben nur, was sich
+  // sichtbar aendert - ein halbes Pixel Hintergrund oder ein Hauch Lampe.
+  function schritt() {
+    laeuft = false;
+    x += (zx - x) * 0.14;
+    y += (zy - y) * 0.14;
+    if (Math.abs(zx - x) < 0.003 && Math.abs(zy - y) < 0.003) { x = zx; y = zy; }
+    else anstossen();
+
+    if (Math.abs(x - geschrieben.x) > 0.02 || Math.abs(y - geschrieben.y) > 0.02 || (!x && !y)) {
+      geschrieben = { x, y };
+      if (kaustik) {
+        kaustik.style.setProperty('--neig-x', (x * 16).toFixed(1) + 'px');
+        kaustik.style.setProperty('--neig-y', (y * 16).toFixed(1) + 'px');
+      }
+      if (blasen) blasen.style.translate = (x * -26).toFixed(1) + 'px ' + (y * -26).toFixed(1) + 'px';
+    }
+
+    const melden = an || x || y ? { x, y } : null;
+    if (melden && gemeldet && Math.abs(melden.x - gemeldet.x) < 0.01 && Math.abs(melden.y - gemeldet.y) < 0.01) return;
+    if (!melden && !gemeldet) return;
+    gemeldet = melden;
+    window.dispatchEvent(new CustomEvent('madar:neigung', { detail: melden }));
+  }
+
+  function bescheid() {
+    document.dispatchEvent(new CustomEvent('neigung:change', { detail: { an, verfuegbar } }));
+  }
+
+  function starten() {
+    an = true; signal = false; mitte = null;
+    addEventListener('deviceorientation', lesen);
+    // Kommt in knapp zwei Sekunden kein Wert, fehlt der Sensor (oder, auf
+    // iOS, die Erlaubnis aus einer frueheren Sitzung).
+    clearTimeout(probe);
+    probe = setTimeout(() => {
+      if (signal) return;
+      stoppen();
+      // Ohne Erlaubnisfrage oder trotz Erlaubnis still: kein Sensor da.
+      // Sonst fehlt nur die Erlaubnis, und der Schalter bleibt.
+      if (!mussFragen || erlaubt) verfuegbar = false;
+      bescheid();
+    }, 1800);
+    bescheid();
+  }
+
+  function stoppen() {
+    an = false;
+    clearTimeout(probe);
+    removeEventListener('deviceorientation', lesen);
+    zx = 0; zy = 0;
+    anstossen();
+  }
+
+  function merken(w) {
+    try { localStorage.setItem(SCHLUESSEL, w); } catch (e) { /* privat */ }
+  }
+
+  // Aus dem Klick auf den Schalter.
+  function umschalten() {
+    if (!verfuegbar) return;
+    if (an) { stoppen(); merken('aus'); bescheid(); return; }
+    merken('an');
+    if (!mussFragen) { starten(); return; }
+    Sensor.requestPermission()
+      .then((s) => { if (s === 'granted') { erlaubt = true; starten(); } else { merken('aus'); bescheid(); } })
+      .catch(() => bescheid());
+  }
+
+  // An, solange niemand es abgeschaltet hat. Fragen darf das Skript hier
+  // nicht, nur lauschen: Android liefert dann sofort Werte, iOS nur, wenn
+  // es in dieser Sitzung schon erlaubt wurde. Kommt nichts, steht der
+  // Schalter auf aus und wartet auf einen Tipp. (Chrome kennt die
+  // Erlaubnisfrage inzwischen auch - an ihr allein laesst sich iOS also
+  // nicht erkennen.)
+  if (moeglich && wahl !== 'aus') starten();
+
+  return {
+    umschalten,
+    get an() { return an; },
+    get verfuegbar() { return verfuegbar; },
+  };
+})();
+
+// ── DIE SCHALTER FUER TON UND NEIGUNG ────────────────────────────────────────
+// Neben der Sprachwahl, auf jeder Seite. Auf der Startseite ist die Leiste
+// eines Handys schon voll; dort stehen dieselben Schalter mit Text im Menue.
+(function () {
+  const sprachwahl = document.querySelector('.lang-switch');
+  if (!sprachwahl) return;
+
+  const BILD = {
+    ton: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+       + '<path class="e-fest" d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/>'
+       + '<path class="e-an" d="M15.6 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/>'
+       + '<path class="e-aus" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4"/></svg>',
+    neigung: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+       + '<rect class="e-fest" x="8.2" y="3.6" width="7.6" height="16.8" rx="2" transform="rotate(-16 12 12)"/>'
+       + '<path class="e-an" d="M3.6 8.6a9.6 9.6 0 0 0 0 6.8M20.4 8.6a9.6 9.6 0 0 1 0 6.8"/></svg>',
+  };
+  const TEXT = { ton: 'Sound', neigung: 'Tilt light' };
+  const ARIA = { ton: 'Sound effects', neigung: 'Tilt light: move the light by tilting the phone' };
+
+  const knoepfe = [];
+  function knopf(art, mitText) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'effekt-knopf' + (mitText ? ' mit-text' : '');
+    b.dataset.effekt = art;
+    b.setAttribute('aria-pressed', 'false');
+    if (mitText) {
+      b.innerHTML = BILD[art] + '<span data-i18n="effekte.' + art + '">' + TEXT[art] + '</span>';
+    } else {
+      b.innerHTML = BILD[art];
+      b.setAttribute('aria-label', ARIA[art]);
+      b.setAttribute('data-i18n-aria', 'effekte.' + art + 'Aria');
+    }
+    b.addEventListener('click', () => {
+      if (art === 'ton') Ton.setzen(!Ton.an);
+      else { Neigung.umschalten(); Ton.spielen('klick'); }
+    });
+    knoepfe.push(b);
+    return b;
+  }
+
+  function reihe(mitText) {
+    const teile = [];
+    if (Ton.moeglich) teile.push(knopf('ton', mitText));
+    if (Neigung.verfuegbar) teile.push(knopf('neigung', mitText));
+    return teile;
+  }
+
+  const gruppe = document.createElement('div');
+  gruppe.className = 'effekt-schalter';
+  gruppe.append(...reihe(false));
+  if (!gruppe.children.length) return;
+
+  const thema = document.querySelector('nav .theme-toggle');
+  if (thema) {
+    // Eine Gruppe mit dem Themenschalter, damit die Leiste ihre Abstaende
+    // behaelt: sie verteilt den Platz gleichmaessig auf ihre Kinder.
+    const werkzeug = document.createElement('div');
+    werkzeug.className = 'nav-werkzeug';
+    thema.before(werkzeug);
+    werkzeug.append(gruppe, thema);
+    const liste = document.querySelector('nav ul');
+    if (liste) {
+      const li = document.createElement('li');
+      li.className = 'nav-effekte';
+      li.append(...reihe(true));
+      liste.appendChild(li);
+    }
+  } else {
+    // Unterseiten: Schalter und Sprachwahl bleiben beisammen, auch wenn
+    // die Kopfzeile auf dem Handy umbricht.
+    const kopf = document.createElement('div');
+    kopf.className = 'kopf-werkzeug';
+    sprachwahl.before(kopf);
+    kopf.append(gruppe, sprachwahl);
+  }
+
+  function zeigen() {
+    for (const b of knoepfe) {
+      const art = b.dataset.effekt;
+      const an = art === 'ton' ? Ton.an : Neigung.an;
+      b.setAttribute('aria-pressed', an ? 'true' : 'false');
+      if (art === 'neigung') b.hidden = !Neigung.verfuegbar;
+      if (!b.classList.contains('mit-text')) {
+        b.title = (window.i18n && window.i18n.t('effekte.' + art + 'Aria')) || ARIA[art];
+      }
+    }
+  }
+  document.addEventListener('ton:change', zeigen);
+  document.addEventListener('neigung:change', zeigen);
+  document.addEventListener('i18n:change', zeigen);
+  zeigen();
+
+  // Die wenigen Stellen, an denen es klingt, ausser dem Wasserlabor.
+  document.addEventListener('details:open', () => Ton.spielen('tropfen'));
+  document.querySelectorAll('.theme-toggle, .lang-switch button').forEach((k) =>
+    k.addEventListener('click', () => Ton.spielen('klick')));
+})();
+
 // Mouse/touch-following glow across the whole page
 // (plus a second local glow layered above the hero's own opaque background,
 // since the fixed page-wide glow would otherwise be hidden behind it)
@@ -3515,6 +3933,20 @@ function runWhileVisible(canvas, drawFrame) {
     });
   }
 
+  // Auf dem Handy fuehrt die Neigung die Lampe (siehe LICHT, DAS DER
+  // NEIGUNG FOLGT). Das Licht fliesst zur tieferen Seite; in Ruhelage steht
+  // es etwas unter dem oberen Rand. null heisst: Neigung aus, zurueck nach
+  // oben.
+  if (!ruhig.matches) {
+    addEventListener('madar:neigung', (e) => {
+      if (hatZeiger) return;
+      const n = e.detail;
+      if (n) { lampeX = innerWidth * (0.5 + 0.46 * n.x); lampeY = innerHeight * (0.18 + 0.42 * n.y); }
+      else { lampeX = innerWidth / 2; lampeY = -innerHeight * 0.12; }
+      anstossen();
+    });
+  }
+
   addEventListener('scroll', anstossen, { passive: true });
   addEventListener('resize', () => { mitten.clear(); messen(); anstossen(); }, { passive: true });
   // Bilder und Schriften aendern die Hoehen noch nach dem ersten Messen.
@@ -3636,6 +4068,7 @@ function runWhileVisible(canvas, drawFrame) {
     e.stopPropagation();
     const rahmen = k.closest('.karten-dreh');
     drehen(rahmen, !rahmen.classList.contains('ist-gedreht'));
+    Ton.spielen('klick');
   });
 
   // Der Klick auf die Karte fliegt das Foto zum Detailfenster. Diese Zeile
@@ -3795,6 +4228,10 @@ function runWhileVisible(canvas, drawFrame) {
 
   const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)');
   let jetzt = 'leitung';
+  // Steckt der Messstift im Wasser? Nur dann stehen Zahlen in den Kacheln.
+  // Gibt es keinen Stift, gilt er als eingetaucht - dann ist alles wie
+  // frueher.
+  let drin = true;
 
   // Wo auf der Skala ein Wert sitzt, als 0 bis 1.
   function stelle(p, v) {
@@ -3820,9 +4257,9 @@ function runWhileVisible(canvas, drawFrame) {
   function zaehlen(p, vonAlt, bisAlt, vonNeu, bisNeu) {
     const ziel = kacheln.get(p);
     const fertig = () => { ziel.spanne.textContent = zahl(vonNeu) + ' \u2013 ' + zahl(bisNeu); };
+    if (laufend.has(p)) { cancelAnimationFrame(laufend.get(p)); laufend.delete(p); }
     if (ruhig.matches || vonAlt == null) { fertig(); return; }
 
-    if (laufend.has(p)) cancelAnimationFrame(laufend.get(p));
     const start = performance.now(), dauer = 460;
     const schritt = (t) => {
       const a = Math.min(1, (t - start) / dauer);
@@ -3833,6 +4270,33 @@ function runWhileVisible(canvas, drawFrame) {
       else { laufend.delete(p); fertig(); }
     };
     laufend.set(p, requestAnimationFrame(schritt));
+  }
+
+  // Die Zahlen aller vier Kacheln. "vorher" ist die Wasserart, von der aus
+  // gezaehlt wird, 'anfang' fuer frisch eingetaucht - dann steigen sie vom
+  // Skalenanfang herauf wie bei einem Geraet, das sich einpendelt - oder
+  // null fuer sofort.
+  let piepTimer = 0;
+  function zahlen(vorher) {
+    const neu = WASSER[jetzt];
+    for (const [p] of kacheln) {
+      const [a, b] = neu[p];
+      let a0 = null, b0 = null;
+      if (vorher === 'anfang') { a0 = SKALA[p].min; b0 = SKALA[p].min; }
+      else if (vorher) { [a0, b0] = vorher[p]; }
+      zaehlen(p, a0, b0, a, b);
+    }
+    clearTimeout(piepTimer);
+    if (vorher) piepTimer = setTimeout(() => Ton.spielen('piep'), ruhig.matches ? 0 : 470);
+  }
+
+  // Ohne Stift im Wasser: ein Strich statt einer Zahl.
+  function leeren() {
+    clearTimeout(piepTimer);
+    for (const [p, ziel] of kacheln) {
+      if (laufend.has(p)) { cancelAnimationFrame(laufend.get(p)); laufend.delete(p); }
+      ziel.spanne.textContent = '\u2014';
+    }
   }
 
   function zeigen(name, mitZaehlen) {
@@ -3847,9 +4311,8 @@ function runWhileVisible(canvas, drawFrame) {
       // Ein sehr enger Bereich waere sonst unsichtbar duenn.
       const breite = Math.max(bis - von, 0.02);
       ziel.band.style.transform = 'translateX(' + (von * 100).toFixed(2) + '%) scaleX(' + breite.toFixed(4) + ')';
-      const [a0, b0] = mitZaehlen && alt ? alt[p] : [null, null];
-      zaehlen(p, a0, b0, a, b);
     }
+    if (drin) zahlen(mitZaehlen && alt ? alt : null);
 
     if (fuellung) {
       // Wie truebe das Glas aussieht, kommt aus der Truebung selbst und
@@ -3868,8 +4331,239 @@ function runWhileVisible(canvas, drawFrame) {
     }
   }
 
+  // ── Der Messstift ──
+  // Ein Taschenmessgeraet, das der Besucher ins Glas zieht. Erst im Wasser
+  // erscheinen die Zahlen. Aus dem Ablesen wird so ein Messen - es bleibt
+  // aber eine Simulation, und das sagen der Satz unter dem Glas und der
+  // Hinweis unter dem Raster.
+  //
+  // Der Stift steht im Quelltext VOR dem Glaskoerper. Deshalb malt der
+  // Browser Wand, Wasser und Glanz des Glases ueber ihn: Was eintaucht,
+  // nimmt Farbe und Truebung des Wassers an, ohne zweite Zeichnung. In
+  // Abwasser verschwindet die Spitze fast - wie in echtem.
+  const sonde = wurzel.querySelector('.wasser-sonde');
+  const glas = wurzel.querySelector('.wasser-glas');
+  const korpus = wurzel.querySelector('.wasser-glas-korpus');
+  const satz = wurzel.querySelector('.wasser-sonde-hinweis');
+  let eintauchen = null;
+
+  if (sonde && glas && korpus && fuellung) {
+    // Die Fuellung ist 72 % hoch, die Oberflaeche liegt also bei 28 %.
+    const SPIEGEL = 0.28;
+    const SAETZE = {
+      rein: 'Drag the pen into the water to take a reading.',
+      drin: 'Simulated reading. Pull the pen out and dip it again to re-measure.',
+    };
+    let x = 0, y = 0, zug = null, gezogenAm = -1e9, beruehrt = false, vorfuehrung = 0, messTimer = 0;
+
+    sonde.hidden = false;
+    if (satz) satz.hidden = false;
+    korpus.style.pointerEvents = 'none';
+
+    // Alle Masse relativ zum Glasfeld. Gemessen wird nur bei Bedarf - beim
+    // Greifen, beim Loslassen, nach einer Groessenaenderung.
+    function orte() {
+      const kx = korpus.offsetLeft, ky = korpus.offsetTop, kb = korpus.offsetWidth, kh = korpus.offsetHeight;
+      const sb = sonde.offsetWidth, sh = sonde.offsetHeight;
+      const rtl = document.documentElement.dir === 'rtl';
+      const spiegel = ky + kh * SPIEGEL;
+      const platz = rtl ? kx : glas.clientWidth - kx - kb;
+      const abstand = Math.max(8, Math.min(26, (platz - sb) * 0.35));
+      return {
+        kx, ky, kb, kh, sb, sh, spiegel,
+        // Drinnen steht der Kragen etwa an der Oberflaeche: die Elektrode ist
+        // im Wasser, die Anzeige schaut ueber den Rand.
+        innen: { x: kx + kb * (rtl ? 0.36 : 0.64) - sb / 2, y: spiegel + sh * 0.34 - sh },
+        aussen: { x: rtl ? kx - sb - abstand : kx + kb + abstand, y: ky + (kh - sh) * 0.45 },
+      };
+    }
+
+    function setzen(px, py, gleiten) {
+      x = px; y = py;
+      sonde.classList.toggle('gleitet', !!gleiten && !ruhig.matches);
+      sonde.style.transform = 'translate(' + px.toFixed(1) + 'px, ' + py.toFixed(1) + 'px)';
+    }
+
+    function platzieren(gleiten) {
+      const o = orte();
+      setzen(drin ? o.innen.x : o.aussen.x, drin ? o.innen.y : o.aussen.y, gleiten);
+    }
+
+    function nass(o, px, py) {
+      const sx = px + o.sb / 2, sy = py + o.sh;
+      return sx > o.kx + 8 && sx < o.kx + o.kb - 8 && sy > o.spiegel + 4 && sy < o.ky + o.kh + 4;
+    }
+
+    function texte() {
+      if (!satz) return;
+      const k = drin ? 'drin' : 'rein';
+      satz.setAttribute('data-i18n', 'wasserlabor.sonde' + (drin ? 'Drin' : 'Rein'));
+      satz.innerHTML = (window.i18n && window.i18n.t('wasserlabor.sonde' + (drin ? 'Drin' : 'Rein'))) || SAETZE[k];
+    }
+
+    // Ein Ring auf der Oberflaeche und drei Perlen, die von der Spitze
+    // aufsteigen. Beides raeumt sich selbst wieder weg.
+    function welle(o, px, py) {
+      if (ruhig.matches || !fuellung.animate) return;
+      const mx = px + o.sb / 2 - o.kx;
+      const ring = document.createElement('span');
+      ring.className = 'wasser-welle';
+      ring.style.left = mx + 'px';
+      fuellung.appendChild(ring);
+      ring.animate([
+        { transform: 'translate(-50%, -50%) scale(0.25)', opacity: 0.9 },
+        { transform: 'translate(-50%, -50%) scale(2.4)', opacity: 0 },
+      ], { duration: 720, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => ring.remove();
+
+      const tief = Math.max(10, py + o.sh - o.spiegel - 6);
+      for (let i = 0; i < 3; i++) {
+        const perle = document.createElement('span');
+        perle.className = 'wasser-perle';
+        perle.style.left = (mx + (i - 1) * 4) + 'px';
+        perle.style.top = tief + 'px';
+        fuellung.appendChild(perle);
+        perle.animate([
+          { transform: 'translate(0, 0) scale(0.6)', opacity: 0 },
+          { transform: 'translate(' + ((i - 1) * 3) + 'px, ' + (-tief * 0.5) + 'px) scale(1)', opacity: 0.85, offset: 0.35 },
+          { transform: 'translate(' + ((i - 1) * -2) + 'px, ' + (-tief + 4) + 'px) scale(1.1)', opacity: 0 },
+        ], { duration: 900 + i * 160, delay: 80 + i * 130, easing: 'ease-in', fill: 'backwards' })
+          .onfinish = () => perle.remove();
+      }
+    }
+
+    // In den Zustand "im Wasser". verzug: erst messen, wenn die Spitze beim
+    // Hineingleiten die Oberflaeche erreicht, nicht schon beim Start.
+    function messenAb(o, px, py, verzug) {
+      clearTimeout(messTimer);
+      const los = () => {
+        Ton.spielen('eintauchen');
+        welle(o, px, py);
+        zahlen('anfang');
+      };
+      if (verzug) messTimer = setTimeout(los, verzug); else los();
+    }
+
+    function hineinZustand() {
+      drin = true;
+      korpus.classList.add('ist-getaucht');
+      sonde.classList.add('ist-drin');
+      sonde.setAttribute('aria-pressed', 'true');
+      wurzel.classList.remove('sonde-draussen');
+      texte();
+    }
+
+    function herausZustand() {
+      drin = false;
+      clearTimeout(messTimer);
+      korpus.classList.remove('ist-getaucht');
+      sonde.classList.remove('ist-drin');
+      sonde.setAttribute('aria-pressed', 'false');
+      wurzel.classList.add('sonde-draussen');
+      leeren();
+      texte();
+    }
+
+    eintauchen = function (gleiten) {
+      const o = orte();
+      if (!drin) {
+        hineinZustand();
+        messenAb(o, o.innen.x, o.innen.y, gleiten && !ruhig.matches ? 190 : 0);
+      }
+      setzen(o.innen.x, o.innen.y, gleiten);
+    };
+
+    function herausziehen(gleiten) {
+      const o = orte();
+      if (drin) { herausZustand(); Ton.spielen('auftauchen'); }
+      setzen(o.aussen.x, o.aussen.y, gleiten);
+    }
+
+    // ── Ziehen mit Maus, Finger oder Stift ──
+    sonde.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      beruehrt = true;
+      clearTimeout(vorfuehrung);
+      const r = glas.getBoundingClientRect();
+      zug = { id: e.pointerId, sx: e.clientX, sy: e.clientY, gx: e.clientX - r.left - x, gy: e.clientY - r.top - y,
+              o: orte(), bewegt: false };
+      try { sonde.setPointerCapture(e.pointerId); } catch (err) { /* schon weg */ }
+    });
+
+    sonde.addEventListener('pointermove', (e) => {
+      if (!zug || e.pointerId !== zug.id) return;
+      if (!zug.bewegt) {
+        if (Math.hypot(e.clientX - zug.sx, e.clientY - zug.sy) < 4) return;
+        zug.bewegt = true;
+        sonde.classList.add('wird-gezogen');
+      }
+      const o = zug.o, r = glas.getBoundingClientRect();
+      // Der Stift bleibt beim Glas: seitlich im Feld, oben hoechstens etwas
+      // ueber dem Rand, unten nie durch den Boden.
+      const nx = Math.max(-o.sb * 0.4, Math.min(glas.clientWidth - o.sb * 0.6, e.clientX - r.left - zug.gx));
+      const ny = Math.max(o.ky - o.sh - 30, Math.min(o.ky + o.kh - o.sh - 4, e.clientY - r.top - zug.gy));
+      setzen(nx, ny, false);
+      const jetztNass = nass(o, nx, ny);
+      if (jetztNass && !drin) { hineinZustand(); messenAb(o, nx, ny, 0); }
+      else if (!jetztNass && drin) { herausZustand(); Ton.spielen('auftauchen'); }
+    });
+
+    function loslassen(e) {
+      if (!zug || e.pointerId !== zug.id) return;
+      const { o, bewegt } = zug;
+      zug = null;
+      sonde.classList.remove('wird-gezogen');
+      if (!bewegt) return;
+      gezogenAm = performance.now();
+      // Nah genug am Glas? Dann hinein. Sonst zurueck an den Platz daneben.
+      const sx = x + o.sb / 2, sy = y + o.sh;
+      const ueberGlas = sx > o.kx - 6 && sx < o.kx + o.kb + 6 && sy > o.ky - 34;
+      if (drin || ueberGlas) eintauchen(true); else herausziehen(true);
+    }
+    sonde.addEventListener('pointerup', loslassen);
+    sonde.addEventListener('pointercancel', loslassen);
+
+    // Klick, Enter oder Leertaste: hinein oder heraus.
+    sonde.addEventListener('click', () => {
+      // Der Klick, den die Maus nach dem Ziehen noch schickt, ist kein Klick.
+      if (performance.now() - gezogenAm < 400) return;
+      beruehrt = true;
+      clearTimeout(vorfuehrung);
+      if (drin) herausziehen(true); else eintauchen(true);
+    });
+
+    // Kommt das Glas ins Bild und hat noch niemand den Stift beruehrt,
+    // taucht er einmal von selbst ein. So sieht jeder, was passiert - und
+    // dass er ihn selbst bewegen kann. Solange er schwebt, wippt er leicht.
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((eintraege) => {
+        for (const e of eintraege) {
+          sonde.classList.toggle('im-bild', e.isIntersecting);
+          clearTimeout(vorfuehrung);
+          if (e.isIntersecting && !beruehrt && !drin) {
+            vorfuehrung = setTimeout(() => { if (!beruehrt && !drin) eintauchen(true); }, 1100);
+          }
+        }
+      }, { threshold: 0.6 }).observe(glas);
+    }
+
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => { if (!zug) platzieren(sonde.classList.contains('gleitet')); }).observe(glas);
+    }
+    document.addEventListener('i18n:change', () => { if (!zug) platzieren(false); texte(); });
+
+    // Wer weniger Bewegung wuenscht, bekommt die Zahlen sofort und den
+    // Stift schon im Wasser; bewegen kann er ihn trotzdem.
+    if (ruhig.matches) { hineinZustand(); }
+    else { drin = false; korpus.classList.remove('ist-getaucht'); wurzel.classList.add('sonde-draussen'); texte(); }
+  }
+
   for (const k of knoepfe) {
-    k.addEventListener('click', () => zeigen(k.dataset.wasser, true));
+    k.addEventListener('click', () => {
+      Ton.spielen('klick');
+      zeigen(k.dataset.wasser, true);
+      // Wer eine Wasserart waehlt, will sie messen: der Stift geht hinein.
+      if (!drin && eintauchen) eintauchen(true);
+    });
   }
 
   // Eine Radiogruppe wird mit den Pfeiltasten bedient, nicht mit Tab.
@@ -3882,9 +4576,12 @@ function runWhileVisible(canvas, drawFrame) {
     const rtl = document.documentElement.getAttribute('dir') === 'rtl';
     const dreh = (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && rtl ? -richtung : richtung;
     const naechste = knoepfe[(i + dreh + knoepfe.length) % knoepfe.length];
+    Ton.spielen('klick');
     zeigen(naechste.dataset.wasser, true);
+    if (!drin && eintauchen) eintauchen(true);
     naechste.focus();
   });
 
   zeigen('leitung', false);
+  if (!drin) leeren();
 })();
