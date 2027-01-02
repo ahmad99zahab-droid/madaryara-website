@@ -7014,6 +7014,12 @@ html[dir="rtl"] .tiefenmesser { right: auto; left: 6px; }
 
 .hero-content { max-width: 600px; }
 
+/* Ab 1280px steht am Rand der Tiefenmesser (34px breit, 6px vom Rand) -
+   die Buehne haelt Abstand zu ihm. */
+@media (min-width: 1280px) {
+  .hero { padding-left: 52px; padding-right: 52px; }
+}
+
 .hero h1 {
   font-size: clamp(2.3rem, 4.2vw, 3.9rem);
   line-height: 1.08;
@@ -7493,9 +7499,13 @@ html[data-theme="light"] .mikro-glanz {
 /* Name unter dem Geraet */
 .mikro-name {
   position: absolute;
-  right: 0;
+  /* Mittig unter dem Geraet, aber nur so breit wie der Text: eine
+     Link-Flaeche ueber die ganze Breite reichte bis an den Tiefenmesser. */
+  right: calc(var(--mw) / 2);
+  transform: translateX(50%);
   top: calc(var(--mh) + 8px);
-  width: var(--mw);
+  width: max-content;
+  max-width: var(--mw);
   display: flex;
   justify-content: center;
   align-items: baseline;
