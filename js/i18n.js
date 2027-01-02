@@ -489,6 +489,29 @@ const translations = {
       rowDisplay: 'Display', fdoDisplay: 'PID controller with timer function', lumisoDisplay: 'Integrated TFT touchscreen',
       rowIdeal: 'Ideal for', fdoIdeal: 'Drying &amp; heat treatment in the lab', lumisoIdeal: 'Flexible on-site use'
     },
+    wasserlabor: {
+      tag: 'Interactive simulation',
+      title: 'What does your <span>water</span> actually say?',
+      sub: 'Choose a water type and see the measurement ranges it usually falls in &ndash; and which instrument reads them.',
+      wahlTitel: 'Choose a water type',
+      wahlAria: 'Water type',
+      hinweis: 'Simulation. These are typical reference ranges from published water-quality literature, not a measurement of your sample. Real values depend on the source, the season, the temperature and any treatment, and every figure has to be confirmed by an actual measurement.',
+      wasser: {
+        destilliert: 'Distilled water',
+        leitung: 'Tap water',
+        brunnen: 'Well water',
+        fluss: 'River water',
+        meer: 'Seawater',
+        becken: 'Pool water',
+        abwasser: 'Wastewater, untreated'
+      },
+      param: {
+        ph: { name: 'pH value', was: 'Acid or alkaline. 7 is neutral.', geraete: 'pH meters' },
+        tds: { name: 'Dissolved solids', was: 'All salts and minerals dissolved in the water.', geraete: 'TDS meters' },
+        lf: { name: 'Conductivity', was: 'How well the water carries a current &ndash; it climbs with dissolved salt.', geraete: 'Conductivity meters' },
+        truebung: { name: 'Turbidity', was: 'Cloudiness from particles floating in the water.', geraete: 'Turbidity &amp; photometers' }
+      }
+    },
     ablauf: {
       tag: 'How it works',
       title: '3 Steps to <span>Delivery</span>',
@@ -1291,6 +1314,29 @@ const translations = {
       rowParams: 'معايير القياس', fdoParams: 'درجة الحرارة (RT+10–300 °C)', lumisoParams: 'حتى 30 معيارًا',
       rowDisplay: 'الشاشة', fdoDisplay: 'وحدة تحكم PID مع مؤقت', lumisoDisplay: 'شاشة لمس TFT مدمجة',
       rowIdeal: 'مثالي لـ', fdoIdeal: 'التجفيف والمعالجة الحرارية في المختبر', lumisoIdeal: 'استخدام ميداني مرن'
+    },
+    wasserlabor: {
+      tag: 'محاكاة تفاعلية',
+      title: 'ماذا تقول <span>مياهك</span> حقًا؟',
+      sub: 'اختر نوع المياه لترى نطاقات القياس التي تقع فيها عادةً &ndash; ومعها الجهاز الذي يقرأها.',
+      wahlTitel: 'اختر نوع المياه',
+      wahlAria: 'نوع المياه',
+      hinweis: 'محاكاة. هذه نطاقات مرجعية نموذجية مأخوذة من أدبيات جودة المياه المنشورة، وليست قياسًا لعيّنتك. القيم الفعلية تتوقف على المصدر والموسم ودرجة الحرارة والمعالجة، وكل رقم يجب تأكيده بقياس فعلي.',
+      wasser: {
+        destilliert: 'ماء مقطّر',
+        leitung: 'مياه الشبكة',
+        brunnen: 'مياه بئر',
+        fluss: 'مياه نهر',
+        meer: 'مياه بحر',
+        becken: 'مياه مسبح',
+        abwasser: 'مياه صرف غير معالجة'
+      },
+      param: {
+        ph: { name: 'الأس الهيدروجيني', was: 'حمضية أم قلوية. الرقم 7 متعادل.', geraete: 'أجهزة قياس الأس الهيدروجيني' },
+        tds: { name: 'المواد الصلبة الذائبة', was: 'مجموع الأملاح والمعادن الذائبة في المياه.', geraete: 'أجهزة قياس المواد الذائبة' },
+        lf: { name: 'الناقلية الكهربائية', was: 'مدى نقل المياه للتيار &ndash; يرتفع كلما زادت الأملاح الذائبة.', geraete: 'أجهزة قياس الناقلية' },
+        truebung: { name: 'العكارة', was: 'الضبابية الناتجة عن جسيمات عالقة في المياه.', geraete: 'أجهزة العكارة والمقاييس الضوئية' }
+      }
     },
     ablauf: {
       tag: 'كيف يعمل ذلك',

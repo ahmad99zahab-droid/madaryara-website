@@ -6798,3 +6798,297 @@ html[data-theme="light"] .bg-staub { --staub: var(--accent-rgb); }
 }
 
 html[data-theme="light"] .bg-korn { opacity: 0.032; }
+
+/* ── DAS WASSERLABOR ─────────────────────────────────────────────────────
+   Ein Bento-Raster: links die Wahl der Wasserart ueber zwei Spalten und
+   zwei Reihen, rechts daneben die vier Messgroessen als eigene Kacheln.
+   Die Kacheln tragen .bento-kachel und bekommen vom Skript zusaetzlich
+   .glas-licht - damit stehen sie unter derselben Lampe wie der Rest der
+   Seite und muessen ihren Glanz nicht selbst erfinden.
+
+   Das Band in der Skala wird nicht ueber left/width bewegt, sondern ueber
+   transform: translateX() scaleX(). left und width loesen bei jeder
+   Aenderung einen Layout-Durchlauf aus, transform nicht - das laeuft auf
+   dem Compositor und bleibt auch auf dem Handy fluessig.               */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: minmax(184px, auto);
+  gap: 18px;
+}
+
+.bento-kachel {
+  position: relative;
+  border-radius: 20px;
+  padding: 22px 22px 20px;
+  background: rgba(var(--surface-rgb), 0.5);
+  border: 1px solid rgba(var(--accent-rgb), 0.26);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.3s;
+}
+.bento-kachel:hover { border-color: rgba(var(--accent-rgb), 0.48); }
+
+.bento-titel {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-strong);
+  margin: 0 0 16px;
+}
+
+/* ── die Wahl ── */
+.bento-wahl {
+  grid-row: span 2;
+}
+
+.wasser-wahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.wasser-knopf {
+  font: inherit;
+  font-size: 0.84rem;
+  color: var(--text-soft);
+  background: rgba(var(--bg-rgb), 0.45);
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
+  border-radius: 999px;
+  padding: 8px 15px;
+  cursor: pointer;
+  transition: transform 0.16s ease-out, background-color 0.22s, border-color 0.22s, color 0.22s;
+}
+.wasser-knopf:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  color: var(--text-strong);
+}
+.wasser-knopf.is-aktiv {
+  background: rgba(var(--accent-rgb), 0.22);
+  border-color: rgba(var(--accent-rgb), 0.75);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.wasser-knopf:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
+
+/* ── das Glas ──
+   Ein Becherglas aus zwei Kaesten. Die Fuellung traegt die Farbe und die
+   Truebung der gewaehlten Wasserart; beides setzt das Skript als
+   --wasser-farbe und --wasser-trueb (0 klar bis 1 dicht).            */
+.wasser-glas {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+  padding: 10px 0 6px;
+}
+
+.wasser-glas-korpus {
+  position: relative;
+  width: 146px;
+  height: 182px;
+  border: 2px solid rgba(var(--text-soft-rgb), 0.38);
+  border-top: none;
+  border-radius: 6px 6px 16px 16px / 6px 6px 26px 26px;
+  overflow: hidden;
+  background: rgba(var(--bg-rgb), 0.3);
+}
+
+.wasser-glas-fuellung {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 72%;
+  background:
+    linear-gradient(180deg,
+      rgba(var(--wasser-farbe, 34, 211, 238), calc(0.30 + 0.45 * var(--wasser-trueb, 0.1))),
+      rgba(var(--wasser-farbe, 34, 211, 238), calc(0.55 + 0.40 * var(--wasser-trueb, 0.1))));
+  transition: background 0.5s ease, height 0.5s ease;
+}
+
+/* Die Wasseroberflaeche schaukelt leicht. Zwei Wellen mit verschiedenen
+   Laufzeiten, damit kein sichtbarer Takt entsteht. */
+.wasser-glas-fuellung::before,
+.wasser-glas-fuellung::after {
+  content: '';
+  position: absolute;
+  left: -50%;
+  width: 200%;
+  height: 16px;
+  top: -8px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 45%;
+  animation: wasser-schaukeln 7s ease-in-out infinite;
+}
+.wasser-glas-fuellung::after {
+  background: rgba(255, 255, 255, 0.10);
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+@keyframes wasser-schaukeln {
+  0%, 100% { transform: translateX(-12px) rotate(-1.2deg); }
+  50%      { transform: translateX(12px)  rotate(1.2deg); }
+}
+
+.wasser-glas-glanz {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(104deg,
+    rgba(255, 255, 255, 0.16) 0 14%,
+    transparent 22% 78%,
+    rgba(255, 255, 255, 0.08) 86% 100%);
+  pointer-events: none;
+}
+
+/* ── die vier Messwerte ── */
+.wert-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.wert-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.wert-einheit {
+  font-size: 0.72rem;
+  color: var(--accent3);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.wert-zahl {
+  margin: 0 0 12px;
+  font-size: 1.42rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  /* Die Modellzahlen bleiben lateinisch, auch wenn die Seite auf Arabisch
+     steht - sonst liest sich 6.5 - 8.5 von rechts nach links. */
+  direction: ltr;
+  text-align: start;
+}
+
+.wert-skala {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(var(--bg-rgb), 0.6);
+  border: 1px solid rgba(var(--accent-rgb), 0.18);
+  overflow: hidden;
+  direction: ltr;
+}
+
+.wert-band {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  transform-origin: left center;
+  transform: translateX(46%) scaleX(0.14);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  transition: transform 0.55s cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+
+.wert-marken {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.66rem;
+  color: rgba(var(--text-soft-rgb), 0.72);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+
+.wert-was {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.wert-link {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wert-link::after {
+  content: '\2192';
+  transition: transform 0.2s ease-out;
+}
+html[dir="rtl"] .wert-link::after { content: '\2190'; }
+.wert-link:hover { color: var(--accent-hover); }
+.wert-link:hover::after { transform: translateX(3px); }
+html[dir="rtl"] .wert-link:hover::after { transform: translateX(-3px); }
+
+/* ── der Hinweis ──
+   Er steht bewusst nicht klein und grau am Rand: eine Simulation als
+   Messung zu lesen ist der eine Fehler, den diese Kacheln ermoeglichen. */
+.wasserlabor-hinweis {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(var(--accent3-rgb), 0.10);
+  border: 1px solid rgba(var(--accent3-rgb), 0.3);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+.wasserlabor-hinweis svg {
+  flex: 0 0 auto;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--accent3);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ── helles Thema ── */
+html[data-theme="light"] .bento-kachel { background: rgba(var(--surface-rgb), 0.72); }
+html[data-theme="light"] .wasser-knopf { background: rgba(var(--bg-rgb), 0.06); }
+html[data-theme="light"] .wasser-glas-korpus { background: rgba(var(--bg-rgb), 0.04); }
+html[data-theme="light"] .wert-skala { background: rgba(var(--bg-rgb), 0.08); }
+/* Im hellen Thema ist --text-soft schon ein gedecktes Blaugrau; noch
+   durchsichtig gemacht faellt die Marke unter 4,5:1. Hier also voll. */
+html[data-theme="light"] .wert-marken { color: var(--text-soft); }
+
+/* ── schmalere Fenster ── */
+@media (max-width: 900px) {
+  .bento { grid-template-columns: repeat(2, 1fr); }
+  .bento-wahl { grid-column: span 2; grid-row: span 1; }
+  .wasser-glas { min-height: 0; flex: 0 0 auto; }
+  .wasser-glas-korpus { width: 104px; height: 126px; }
+}
+@media (max-width: 640px) {
+  .bento { grid-template-columns: 1fr; gap: 14px; }
+  .bento-wahl { grid-column: span 1; }
+  .bento-kachel { padding: 18px 18px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasser-glas-fuellung::before,
+  .wasser-glas-fuellung::after { animation: none; }
+  .wert-band { transition: none; }
+  .wasser-knopf:hover { transform: none; }
+}

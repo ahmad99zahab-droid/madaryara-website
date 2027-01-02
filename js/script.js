@@ -3300,7 +3300,8 @@ function runWhileVisible(canvas, drawFrame) {
 //      Stellen gerundet. Steht der Zeiger still, laeuft gar nichts.
 (function () {
   const AUSWAHL = '.berater, .step-card, .faq-item, .why-card, .testimonial-card,'
-                + ' .contact-form, .brand-tile, .hero-float-card';
+                + ' .contact-form, .brand-tile, .hero-float-card,'
+                + ' .bento-kachel';
   const karten = [...document.querySelectorAll(AUSWAHL)];
   if (!karten.length) return;
 
@@ -3631,4 +3632,153 @@ function runWhileVisible(canvas, drawFrame) {
   }, { passive: true });
 
   runWhileVisible(leinwand, malen);
+})();
+
+
+// ── DAS WASSERLABOR ─────────────────────────────────────────────────────
+// Der Besucher waehlt eine Wasserart, die vier Kacheln zeigen die ueblichen
+// Messbereiche dazu.
+//
+// Zu den Zahlen: Das sind Literaturwerte fuer typische Bereiche, keine
+// eigenen Messungen und keine Zusicherung. Eine Probe kann jederzeit
+// darueber oder darunter liegen - Quelle, Jahreszeit, Temperatur und
+// Aufbereitung verschieben alles. Der Hinweis unter dem Raster sagt das
+// dem Besucher in beiden Sprachen; ohne ihn waere diese Spielerei
+// irrefuehrend, und deshalb bricht das Skript ab, wenn er fehlt.
+//
+// Die Skalen: pH ist linear (0-14), die drei anderen logarithmisch. Anders
+// geht es nicht - zwischen destilliertem Wasser (unter 1 ppm) und Meerwasser
+// (35000 ppm) liegen viereinhalb Zehnerpotenzen, linear waere alles ausser
+// Meerwasser ein Strich am linken Rand.
+(function () {
+  const wurzel = document.getElementById('wasserlabor');
+  if (!wurzel) return;
+  if (!wurzel.querySelector('.wasserlabor-hinweis')) return;
+
+  // Typische Bereiche [von, bis]. Keine eigenen Messungen, sondern
+  // Groessenordnungen aus der Literatur zur Wasserqualitaet. Die Temperatur
+  // steckt mit drin: Leitfaehigkeit steigt um grob 2 % je Grad, der belegte
+  // Referenzwert fuer Meerwasser (Salzgehalt 35) ist 42,9 mS/cm bei 15 °C.
+  // Deshalb ist dort ein Bereich angegeben und keine einzelne Zahl.
+  const WASSER = {
+    destilliert: { farbe: '180, 230, 245', ph: [5.5, 7.0], tds: [0.5, 10],      lf: [0.5, 5],       truebung: [0.02, 0.1] },
+    leitung:     { farbe: '110, 200, 235', ph: [6.5, 8.5], tds: [50, 500],      lf: [100, 800],     truebung: [0.1, 1] },
+    brunnen:     { farbe: '140, 190, 200', ph: [6.0, 8.5], tds: [100, 1000],    lf: [200, 1500],    truebung: [1, 10] },
+    fluss:       { farbe: '120, 165, 140', ph: [6.5, 8.5], tds: [50, 250],      lf: [100, 400],     truebung: [5, 50] },
+    meer:        { farbe: '40, 130, 190',  ph: [7.9, 8.3], tds: [33000, 37000], lf: [40000, 55000], truebung: [0.5, 5] },
+    becken:      { farbe: '70, 215, 230',  ph: [7.2, 7.8], tds: [500, 2000],    lf: [800, 3000],    truebung: [0.1, 0.5] },
+    abwasser:    { farbe: '130, 115, 85',  ph: [6.0, 9.0], tds: [300, 1500],    lf: [500, 2500],    truebung: [30, 200] },
+  };
+
+  // Skalenenden - sie muessen zu den Marken im HTML passen.
+  const SKALA = {
+    ph:       { min: 0,    max: 14,    log: false },
+    tds:      { min: 1,    max: 40000, log: true },
+    lf:       { min: 1,    max: 60000, log: true },
+    truebung: { min: 0.01, max: 1000,  log: true },
+  };
+
+  const knoepfe = [...wurzel.querySelectorAll('.wasser-knopf')];
+  const fuellung = wurzel.querySelector('.wasser-glas-fuellung');
+  const kacheln = new Map();
+  for (const k of wurzel.querySelectorAll('.bento-wert')) {
+    const p = k.dataset.param;
+    if (SKALA[p]) kacheln.set(p, { spanne: k.querySelector('.wert-spanne'), band: k.querySelector('.wert-band') });
+  }
+  if (!knoepfe.length || !kacheln.size) return;
+
+  const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let jetzt = 'leitung';
+
+  // Wo auf der Skala ein Wert sitzt, als 0 bis 1.
+  function stelle(p, v) {
+    const s = SKALA[p];
+    const x = s.log
+      ? (Math.log10(Math.max(v, s.min)) - Math.log10(s.min)) / (Math.log10(s.max) - Math.log10(s.min))
+      : (v - s.min) / (s.max - s.min);
+    return Math.min(1, Math.max(0, x));
+  }
+
+  // Immer so viele Stellen, wie der Wert braucht - 0.02 darf nicht zu 0
+  // werden und 35000 nicht zu 35000.0.
+  function zahl(v) {
+    if (v < 0.1) return v.toFixed(2);
+    if (v < 10) return v.toFixed(1);
+    if (v < 1000) return String(Math.round(v));
+    return Math.round(v).toLocaleString('en-US');
+  }
+
+  // Das Zaehlen von alt nach neu. Laeuft nur, solange sich etwas aendert,
+  // und gar nicht, wenn weniger Bewegung gewuenscht ist.
+  const laufend = new Map();
+  function zaehlen(p, vonAlt, bisAlt, vonNeu, bisNeu) {
+    const ziel = kacheln.get(p);
+    const fertig = () => { ziel.spanne.textContent = zahl(vonNeu) + ' \u2013 ' + zahl(bisNeu); };
+    if (ruhig.matches || vonAlt == null) { fertig(); return; }
+
+    if (laufend.has(p)) cancelAnimationFrame(laufend.get(p));
+    const start = performance.now(), dauer = 460;
+    const schritt = (t) => {
+      const a = Math.min(1, (t - start) / dauer);
+      const e = 1 - Math.pow(1 - a, 3);          // weich auslaufen
+      ziel.spanne.textContent =
+        zahl(vonAlt + (vonNeu - vonAlt) * e) + ' \u2013 ' + zahl(bisAlt + (bisNeu - bisAlt) * e);
+      if (a < 1) laufend.set(p, requestAnimationFrame(schritt));
+      else { laufend.delete(p); fertig(); }
+    };
+    laufend.set(p, requestAnimationFrame(schritt));
+  }
+
+  function zeigen(name, mitZaehlen) {
+    const neu = WASSER[name];
+    if (!neu) return;
+    const alt = WASSER[jetzt];
+    jetzt = name;
+
+    for (const [p, ziel] of kacheln) {
+      const [a, b] = neu[p];
+      const von = stelle(p, a), bis = stelle(p, b);
+      // Ein sehr enger Bereich waere sonst unsichtbar duenn.
+      const breite = Math.max(bis - von, 0.02);
+      ziel.band.style.transform = 'translateX(' + (von * 100).toFixed(2) + '%) scaleX(' + breite.toFixed(4) + ')';
+      const [a0, b0] = mitZaehlen && alt ? alt[p] : [null, null];
+      zaehlen(p, a0, b0, a, b);
+    }
+
+    if (fuellung) {
+      // Wie truebe das Glas aussieht, kommt aus der Truebung selbst und
+      // nicht aus dem Gefuehl: die Mitte des NTU-Bereichs auf der
+      // logarithmischen Skala.
+      const mitte = Math.sqrt(neu.truebung[0] * neu.truebung[1]);
+      fuellung.style.setProperty('--wasser-farbe', neu.farbe);
+      fuellung.style.setProperty('--wasser-trueb', stelle('truebung', mitte).toFixed(3));
+    }
+
+    for (const k of knoepfe) {
+      const an = k.dataset.wasser === name;
+      k.classList.toggle('is-aktiv', an);
+      k.setAttribute('aria-checked', an ? 'true' : 'false');
+      k.tabIndex = an ? 0 : -1;
+    }
+  }
+
+  for (const k of knoepfe) {
+    k.addEventListener('click', () => zeigen(k.dataset.wasser, true));
+  }
+
+  // Eine Radiogruppe wird mit den Pfeiltasten bedient, nicht mit Tab.
+  wurzel.querySelector('.wasser-wahl').addEventListener('keydown', (e) => {
+    const richtung = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!richtung) return;
+    e.preventDefault();
+    const i = knoepfe.findIndex((k) => k.dataset.wasser === jetzt);
+    // Auf Arabisch laeuft die Zeile andersherum, also auch die Pfeile.
+    const rtl = document.documentElement.getAttribute('dir') === 'rtl';
+    const dreh = (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && rtl ? -richtung : richtung;
+    const naechste = knoepfe[(i + dreh + knoepfe.length) % knoepfe.length];
+    zeigen(naechste.dataset.wasser, true);
+    naechste.focus();
+  });
+
+  zeigen('leitung', false);
 })();

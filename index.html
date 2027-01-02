@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "Madar Yara Co.",
-    "description": "Professioneller Handel und Export von Laborgeräten und Messtechnik.",
+    "description": "Professional trade and export of laboratory equipment and measuring instruments.",
     "email": "sales@madaryara.com",
     "telephone": "+963955183873",
     "logo": "https://www.madaryara.com/images/favicon.png",
@@ -60,50 +60,50 @@
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "Wie läuft die Zollabwicklung beim Export ab?",
+        "name": "How does customs clearance work for exports?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Wir stellen alle erforderlichen Export-Dokumente bereit und unterstützen Sie bei der Zollabwicklung. Die genauen Anforderungen besprechen wir individuell je Zielland."
+          "text": "We provide all required export documents and support you through customs clearance. Exact requirements are discussed individually per destination country."
         }
       },
       {
         "@type": "Question",
-        "name": "Gibt es eine Mindestbestellmenge?",
+        "name": "Is there a minimum order quantity?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Nein, wir liefern sowohl einzelne Geräte als auch größere Stückzahlen für Großhändler und Institutionen."
+          "text": "No, we supply single units as well as larger quantities for wholesalers and institutions."
         }
       },
       {
         "@type": "Question",
-        "name": "Welche Zahlungsarten werden akzeptiert?",
+        "name": "What payment methods are accepted?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Wir akzeptieren Banküberweisung und auf Anfrage weitere internationale Zahlungswege. Details klären wir gerne im persönlichen Angebot."
+          "text": "We accept bank transfer and, on request, other international payment methods. We clarify details together with your personal quote."
         }
       },
       {
         "@type": "Question",
-        "name": "Gibt es Garantie auf die Geräte?",
+        "name": "Is there a warranty on the devices?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Ja, alle Geräte sind zertifiziert und werden mit Herstellergarantie geliefert. Details zur Garantiedauer finden Sie im jeweiligen Datenblatt."
+          "text": "Yes, all devices are certified and come with a manufacturer warranty. Warranty duration details can be found in the respective datasheet."
         }
       },
       {
         "@type": "Question",
-        "name": "Wie lange dauert die Lieferung?",
+        "name": "How long does delivery take?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "In der Regel 2–5 Werktage innerhalb Europas und 5–10 Werktage weltweit, abhängig vom Zielland und der Zollabwicklung."
+          "text": "Typically 2–5 business days within Europe and 5–10 business days worldwide, depending on the destination country and customs clearance."
         }
       },
       {
         "@type": "Question",
-        "name": "Bieten Sie technischen Support nach dem Kauf?",
+        "name": "Do you offer technical support after purchase?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Ja, unser Team unterstützt Sie bei Inbetriebnahme, Kalibrierung und allen technischen Fragen – auch nach dem Kauf."
+          "text": "Yes, our team supports you with commissioning, calibration and any technical questions – even after purchase."
         }
       }
     ]
@@ -2407,6 +2407,100 @@
       </div>
     </div>
 
+  </section>
+
+  <!-- ═══ WASSERLABOR ═══════════════════════════════════════════════════
+       Eine Simulation, kein Messgeraet. Der Besucher waehlt eine Wasserart
+       und sieht die ueblichen Messbereiche - und gleich daneben, welches
+       Geraet sie misst. Die Zahlen stehen in js/script.js und sind
+       Literaturwerte, keine eigenen Messungen; der Hinweis darunter sagt
+       das auch dem Besucher. Die Standardwerte (Leitungswasser) stehen im
+       HTML, damit ohne JavaScript nicht vier leere Kacheln dastehen.   -->
+  <section id="wasserlabor" aria-labelledby="wasserlabor-titel">
+    <div data-reveal>
+      <p class="section-tag" data-i18n="wasserlabor.tag">Interactive simulation</p>
+      <h2 class="section-title" id="wasserlabor-titel" data-i18n-html="wasserlabor.title">What does your <span>water</span> actually say?</h2>
+      <p class="section-sub" data-i18n="wasserlabor.sub">Choose a water type and see the measurement ranges it usually falls in – and which instrument reads them.</p>
+    </div>
+
+    <div class="bento" data-reveal>
+
+      <!-- Kachel 1: die Wasserwahl, zwei Spalten und zwei Reihen breit -->
+      <div class="bento-kachel bento-wahl">
+        <h3 class="bento-titel" data-i18n="wasserlabor.wahlTitel">Choose a water type</h3>
+        <div class="wasser-wahl" role="radiogroup" aria-label="Water type" data-i18n-aria="wasserlabor.wahlAria">
+          <button type="button" class="wasser-knopf" role="radio" aria-checked="false" tabindex="-1" data-wasser="destilliert"><span class="wasser-name" data-i18n="wasserlabor.wasser.destilliert">Distilled water</span></button>
+          <button type="button" class="wasser-knopf is-aktiv" role="radio" aria-checked="true" tabindex="0" data-wasser="leitung"><span class="wasser-name" data-i18n="wasserlabor.wasser.leitung">Tap water</span></button>
+          <button type="button" class="wasser-knopf" role="radio" aria-checked="false" tabindex="-1" data-wasser="brunnen"><span class="wasser-name" data-i18n="wasserlabor.wasser.brunnen">Well water</span></button>
+          <button type="button" class="wasser-knopf" role="radio" aria-checked="false" tabindex="-1" data-wasser="fluss"><span class="wasser-name" data-i18n="wasserlabor.wasser.fluss">River water</span></button>
+          <button type="button" class="wasser-knopf" role="radio" aria-checked="false" tabindex="-1" data-wasser="meer"><span class="wasser-name" data-i18n="wasserlabor.wasser.meer">Seawater</span></button>
+          <button type="button" class="wasser-knopf" role="radio" aria-checked="false" tabindex="-1" data-wasser="becken"><span class="wasser-name" data-i18n="wasserlabor.wasser.becken">Pool water</span></button>
+          <button type="button" class="wasser-knopf" role="radio" aria-checked="false" tabindex="-1" data-wasser="abwasser"><span class="wasser-name" data-i18n="wasserlabor.wasser.abwasser">Wastewater, untreated</span></button>
+        </div>
+        <!-- Das Glas faerbt und truebt sich nach der gewaehlten Wasserart -->
+        <div class="wasser-glas" aria-hidden="true">
+          <div class="wasser-glas-korpus">
+            <div class="wasser-glas-fuellung"></div>
+            <div class="wasser-glas-glanz"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kacheln 2 bis 5: die vier Messgroessen -->
+      <div class="bento-kachel bento-wert" data-param="ph">
+        <div class="wert-kopf">
+          <span class="wert-name" data-i18n="wasserlabor.param.ph.name">pH value</span>
+          <span class="wert-einheit">pH</span>
+        </div>
+        <p class="wert-zahl"><span class="wert-spanne">6.5 – 8.5</span></p>
+        <div class="wert-skala"><div class="wert-band"></div></div>
+        <div class="wert-marken"><span>0</span><span>7</span><span>14</span></div>
+        <p class="wert-was" data-i18n="wasserlabor.param.ph.was">Acid or alkaline. 7 is neutral.</p>
+        <a class="wert-link" href="marke-milwaukee.html" data-i18n="wasserlabor.param.ph.geraete">pH meters</a>
+      </div>
+
+      <div class="bento-kachel bento-wert" data-param="tds">
+        <div class="wert-kopf">
+          <span class="wert-name" data-i18n="wasserlabor.param.tds.name">Dissolved solids</span>
+          <span class="wert-einheit">ppm</span>
+        </div>
+        <p class="wert-zahl"><span class="wert-spanne">50 – 500</span></p>
+        <div class="wert-skala"><div class="wert-band"></div></div>
+        <div class="wert-marken"><span>1</span><span>200</span><span>40k</span></div>
+        <p class="wert-was" data-i18n="wasserlabor.param.tds.was">All salts and minerals dissolved in the water.</p>
+        <a class="wert-link" href="marke-milwaukee.html" data-i18n="wasserlabor.param.tds.geraete">TDS meters</a>
+      </div>
+
+      <div class="bento-kachel bento-wert" data-param="lf">
+        <div class="wert-kopf">
+          <span class="wert-name" data-i18n="wasserlabor.param.lf.name">Conductivity</span>
+          <span class="wert-einheit">µS/cm</span>
+        </div>
+        <p class="wert-zahl"><span class="wert-spanne">100 – 800</span></p>
+        <div class="wert-skala"><div class="wert-band"></div></div>
+        <div class="wert-marken"><span>1</span><span>245</span><span>60k</span></div>
+        <p class="wert-was" data-i18n="wasserlabor.param.lf.was">How well the water carries a current – it climbs with dissolved salt.</p>
+        <a class="wert-link" href="marke-milwaukee.html" data-i18n="wasserlabor.param.lf.geraete">Conductivity meters</a>
+      </div>
+
+      <div class="bento-kachel bento-wert" data-param="truebung">
+        <div class="wert-kopf">
+          <span class="wert-name" data-i18n="wasserlabor.param.truebung.name">Turbidity</span>
+          <span class="wert-einheit">NTU</span>
+        </div>
+        <p class="wert-zahl"><span class="wert-spanne">0.10 – 1.0</span></p>
+        <div class="wert-skala"><div class="wert-band"></div></div>
+        <div class="wert-marken"><span>0.01</span><span>3.2</span><span>1000</span></div>
+        <p class="wert-was" data-i18n="wasserlabor.param.truebung.was">Cloudiness from particles floating in the water.</p>
+        <a class="wert-link" href="marke-palintest.html" data-i18n="wasserlabor.param.truebung.geraete">Turbidity &amp; photometers</a>
+      </div>
+
+    </div>
+
+    <p class="wasserlabor-hinweis" data-reveal>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span data-i18n="wasserlabor.hinweis">Simulation. These are typical reference ranges from published water-quality literature, not a measurement of your sample. Real values depend on the source, the season, the temperature and any treatment, and every figure has to be confirmed by an actual measurement.</span>
+    </p>
   </section>
 
   <!-- WORLD MAP -->
