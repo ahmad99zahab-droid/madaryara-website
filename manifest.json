@@ -1,7 +1,7 @@
 {
   "name": "Madar Yara Co.",
   "short_name": "Madar Yara",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#14163a",
   "theme_color": "#14163a",
