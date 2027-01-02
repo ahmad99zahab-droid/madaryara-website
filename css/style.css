@@ -28,7 +28,7 @@
      Gemessen kam der Akzent als Knopfschrift auf Markenseiten nur auf
      2.3 bis 2.9:1 - schon vor dem Umfaerben. Dieser Wert schafft 4.5:1.
      Er gilt nur fuer Schrift; Flaechen und Raender bleiben beim Akzent. */
-  --accent-text: #afb0f8;
+  --accent-text: #bfc1fa;
 
   --hero-1: #06071a;
   --hero-2: #14163a;
@@ -125,7 +125,7 @@ body {
 .bg-water {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: -4;
   overflow: hidden;
   background: var(--bg);
   transition: background 0.4s;
@@ -195,7 +195,7 @@ html[data-theme="light"] .bg-water::after {
   opacity: 0;
   transition: opacity 0.5s;
   pointer-events: none;
-  z-index: -1;
+  z-index: -2;
 }
 
 .cursor-glow.visible { opacity: 1; }
@@ -208,7 +208,7 @@ html[data-theme="light"] .cursor-glow {
 .bubbles {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   overflow: hidden;
   pointer-events: none;
 }
@@ -5838,93 +5838,6 @@ a.brand-finder-device {
   .glas-licht { --lnah: 0.2; }
 }
 
-/* ── DAS GERAET STEIGT AUS DER KUGEL ───────────────────────────────────────
-   Die einzige Bewegung auf der Seite, die nicht von einer Uhr getrieben
-   wird, sondern vom Rollbalken: animation-timeline: scroll(). Der Fortschritt
-   der Animation ist die Rollstrecke, also fuehrt der Besucher sie selbst -
-   vor und zurueck, so schnell oder langsam er will.
-
-   Ohne scroll-gebundene Animationen waere das Bild sonst ein Standbild
-   mitten auf der Kugel. Deshalb liegt alles in @supports, und ohne
-   Unterstuetzung bleibt es schlicht verborgen: die Kugel sieht dann aus
-   wie bisher, und niemand merkt, dass etwas fehlt.
-
-   z-index 1 wie die Kugel, aber spaeter im Quelltext - so liegt das Geraet
-   vor der Kugel und hinter der Schrift (.hero-content hat 2). */
-.hero-geraet { display: none; }
-
-/* Wohin mit dem Geraet? Gemessen ist die Waagerechte der Waagerechten
-   besetzt: links und rechts stehen die schwebenden Karten, in der Mitte
-   Schrift und Knoepfe. Frei ist nur das untere Drittel der Waagerechten,
-   unterhalb der Knoepfe - und genau dort gehoert es hin, denn die
-   Ueberschrift sagt "From Our Shelves to Your Bench". Das Geraet steigt
-   aus der Kugel, schwingt nach oben und setzt sich unten ab: es kommt vom
-   Regal auf die Bank. Unter 1180px ist auch dieser Streifen zu schmal. */
-@supports (animation-timeline: scroll()) {
-  @media (min-width: 1180px) and (prefers-reduced-motion: no-preference) {
-    .hero-geraet {
-      display: block;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: clamp(200px, 17vw, 250px);
-      height: auto;
-      z-index: 1;
-      pointer-events: none;
-      transform-origin: 50% 80%;
-      will-change: transform, opacity;
-      /* Der Schatten macht aus dem Ausschnitt einen Koerper, der ueber der
-         Kugel steht statt auf ihr zu kleben. */
-      filter: drop-shadow(0 30px 34px rgba(0,0,0,0.55));
-      animation: geraet-steigt linear both;
-      animation-timeline: scroll(root block);
-      /* Die Strecke, nicht der Anteil: nach gut einer halben Bildschirmhoehe
-         steht das Geraet ganz draussen. Prozente wuerden sich auf die ganze
-         Seite beziehen - bei 40 Bildschirmen Laenge waere davon nichts zu
-         sehen. */
-      animation-range: 0 46vh;
-    }
-
-    /* Die Kugel tritt zurueck, waehrend das Geraet heraussteigt - sonst
-       sehen beide gleich wichtig aus. Ihr Schweben laeuft weiter, nur das
-       Verblassen haengt am Rollbalken: daher zwei Animationen und zwei
-       Zeitachsen, die der Reihe nach zugeordnet werden. */
-    .hero-orb {
-      animation: orbDrift 20s ease-in-out infinite, orb-tritt-zurueck linear both;
-      animation-timeline: auto, scroll(root block);
-      animation-range: normal, 0 46vh;
-    }
-  }
-
-  @keyframes geraet-steigt {
-    from {
-      opacity: 0;
-      transform: translate(-50%, 6%) scale(0.22) rotate(-12deg);
-    }
-    /* Auf dem Weg nach unten kreuzt das Geraet den Absatz und die Knoepfe.
-       Dort bleibt es halbdurchsichtig - erst auf der freien Flaeche wird
-       es ganz da. So steht nie Bild vor Schrift, und die Bewegung wirkt
-       obendrein, als trete das Geraet aus dem Nebel. */
-    30% { opacity: 0.3; }
-    58% {
-      opacity: 0.6;
-      transform: translate(calc(-50% + 13vw), 38%) scale(0.66) rotate(-2deg);
-    }
-    to {
-      opacity: 1;
-      /* 20vw nach rechts und tief genug, dass die Knoepfe frei bleiben:
-         gemessen steht die Oberkante des Geraets bei 1440px acht Pixel
-         unter der Knopfreihe und bei 1920px sechzig. */
-      transform: translate(calc(-50% + 20vw), 92%) scale(1) rotate(5deg);
-    }
-  }
-
-  @keyframes orb-tritt-zurueck {
-    from { opacity: 1; }
-    to   { opacity: 0.42; }
-  }
-}
-
 /* ── DIE RUECKSEITE DES FOTOS ──────────────────────────────────────────────
    Auf jedem echten Laborgeraet klebt hinten ein Typenschild: Hersteller,
    Modellnummer, ein Strich, der Name dessen, der es geliefert hat. Genau das
@@ -6121,7 +6034,7 @@ html[data-marke="axis"] {
   --accent2-rgb: 237,183,120;
   --cta-1: #db3d30;
   --cta-2: #9a251b;
-  --accent-text: #eea49e;
+  --accent-text: #f2b7b3;
 }
 html[data-marke="axis"][data-theme="light"] {
   --accent: #b52b20;
@@ -6139,7 +6052,7 @@ html[data-marke="biobase"] {
   --accent2-rgb: 198,185,245;
   --cta-1: #4b70df;
   --cta-2: #2147b9;
-  --accent-text: #a2b5ef;
+  --accent-text: #b5c5f2;
 }
 html[data-marke="biobase"][data-theme="light"] {
   --accent: #2753d9;
@@ -6157,7 +6070,7 @@ html[data-marke="kimyalab"] {
   --accent2-rgb: 240,180,143;
   --cta-1: #dc3846;
   --cta-2: #9e1c27;
-  --accent-text: #efa2a8;
+  --accent-text: #f2b6bb;
 }
 html[data-marke="kimyalab"][data-theme="light"] {
   --accent: #ba212e;
@@ -6175,7 +6088,7 @@ html[data-marke="az-instrument"] {
   --accent2-rgb: 216,194,29;
   --cta-1: #b85f20;
   --cta-2: #7e4116;
-  --accent-text: #e8a97c;
+  --accent-text: #edbb98;
 }
 html[data-marke="az-instrument"][data-theme="light"] {
   --accent: #944d1a;
@@ -6193,7 +6106,7 @@ html[data-marke="thermomac"] {
   --accent2-rgb: 237,183,122;
   --cta-1: #db3c32;
   --cta-2: #9b231b;
-  --accent-text: #eea39f;
+  --accent-text: #f2b7b3;
 }
 html[data-marke="thermomac"][data-theme="light"] {
   --accent: #b62920;
@@ -6211,7 +6124,7 @@ html[data-marke="atago"] {
   --accent2-rgb: 190,187,246;
   --cta-1: #2e76da;
   --cta-2: #1b509a;
-  --accent-text: #94b9ec;
+  --accent-text: #abc8f0;
 }
 html[data-marke="atago"][data-theme="light"] {
   --accent: #205eb5;
@@ -6229,7 +6142,7 @@ html[data-marke="beyanlab"] {
   --accent2-rgb: 172,192,244;
   --cta-1: #1d81a2;
   --cta-2: #14586f;
-  --accent-text: #61c3e3;
+  --accent-text: #84d0e9;
 }
 html[data-marke="beyanlab"][data-theme="light"] {
   --accent: #176883;
@@ -6247,7 +6160,7 @@ html[data-marke="3nh"] {
   --accent2-rgb: 172,192,244;
   --cta-1: #1d81a2;
   --cta-2: #14586f;
-  --accent-text: #61c3e3;
+  --accent-text: #84d0e9;
 }
 html[data-marke="3nh"][data-theme="light"] {
   --accent: #176883;
@@ -6265,7 +6178,7 @@ html[data-marke="across-bio"] {
   --accent2-rgb: 211,181,235;
   --cta-1: #736acf;
   --cta-2: #473cbd;
-  --accent-text: #b5b1e6;
+  --accent-text: #c5c1eb;
 }
 html[data-marke="across-bio"][data-theme="light"] {
   --accent: #584ec6;
@@ -6283,7 +6196,7 @@ html[data-marke="allsheng"] {
   --accent2-rgb: 182,190,242;
   --cta-1: #287db8;
   --cta-2: #1b557e;
-  --accent-text: #85bde5;
+  --accent-text: #9fcbea;
 }
 html[data-marke="allsheng"][data-theme="light"] {
   --accent: #206595;
@@ -6301,7 +6214,7 @@ html[data-marke="bemis"] {
   --accent2-rgb: 238,182,127;
   --cta-1: #db3b36;
   --cta-2: #9d201c;
-  --accent-text: #eea3a1;
+  --accent-text: #f2b7b5;
 }
 html[data-marke="bemis"][data-theme="light"] {
   --accent: #b82521;
@@ -6319,7 +6232,7 @@ html[data-marke="biomatik"] {
   --accent2-rgb: 183,189,245;
   --cta-1: #227cc0;
   --cta-2: #175584;
-  --accent-text: #83bde9;
+  --accent-text: #9dcbee;
 }
 html[data-marke="biomatik"][data-theme="light"] {
   --accent: #1b649b;
@@ -6337,7 +6250,7 @@ html[data-marke="borosil"] {
   --accent2-rgb: 182,189,245;
   --cta-1: #217cbd;
   --cta-2: #175581;
-  --accent-text: #80bde9;
+  --accent-text: #9bcbed;
 }
 html[data-marke="borosil"][data-theme="light"] {
   --accent: #1b6499;
@@ -6355,7 +6268,7 @@ html[data-marke="carlo-erba"] {
   --accent2-rgb: 242,178,160;
   --cta-1: #db355e;
   --cta-2: #9d1c3c;
-  --accent-text: #eea1b4;
+  --accent-text: #f2b5c4;
 }
 html[data-marke="carlo-erba"][data-theme="light"] {
   --accent: #b82046;
@@ -6373,7 +6286,7 @@ html[data-marke="dycron"] {
   --accent2-rgb: 227,184,155;
   --cta-1: #c55159;
   --cta-2: #903036;
-  --accent-text: #e2a8ab;
+  --accent-text: #e8babd;
 }
 html[data-marke="dycron"][data-theme="light"] {
   --accent: #a9383f;
@@ -6391,7 +6304,7 @@ html[data-marke="elitech"] {
   --accent2-rgb: 182,189,245;
   --cta-1: #217cbd;
   --cta-2: #175582;
-  --accent-text: #81bde9;
+  --accent-text: #9bcbed;
 }
 html[data-marke="elitech"][data-theme="light"] {
   --accent: #1b6499;
@@ -6409,7 +6322,7 @@ html[data-marke="gmd"] {
   --accent2-rgb: 188,188,243;
   --cta-1: #2d79cc;
   --cta-2: #1f528c;
-  --accent-text: #92bae7;
+  --accent-text: #a8c9ec;
 }
 html[data-marke="gmd"][data-theme="light"] {
   --accent: #2461a5;
@@ -6427,7 +6340,7 @@ html[data-marke="greinorm"] {
   --accent2-rgb: 212,180,244;
   --cta-1: #6b68e3;
   --cta-2: #3833da;
-  --accent-text: #b2b0f1;
+  --accent-text: #c2c1f4;
 }
 html[data-marke="greinorm"][data-theme="light"] {
   --accent: #4e49de;
@@ -6445,7 +6358,7 @@ html[data-marke="hamilton"] {
   --accent2-rgb: 197,186,240;
   --cta-1: #5273d1;
   --cta-2: #2c4ba5;
-  --accent-text: #a4b6e7;
+  --accent-text: #b8c5ec;
 }
 html[data-marke="hamilton"][data-theme="light"] {
   --accent: #3459c2;
@@ -6463,7 +6376,7 @@ html[data-marke="kirgen"] {
   --accent2-rgb: 197,185,244;
   --cta-1: #4c71db;
   --cta-2: #2448b2;
-  --accent-text: #a2b5ec;
+  --accent-text: #b6c5f0;
 }
 html[data-marke="kirgen"][data-theme="light"] {
   --accent: #2a55d2;
@@ -6481,7 +6394,7 @@ html[data-marke="lactoscan"] {
   --accent2-rgb: 240,180,143;
   --cta-1: #dc3846;
   --cta-2: #9e1c27;
-  --accent-text: #efa2a9;
+  --accent-text: #f2b6bb;
 }
 html[data-marke="lactoscan"][data-theme="light"] {
   --accent: #ba212e;
@@ -6499,7 +6412,7 @@ html[data-marke="macherey-nagel"] {
   --accent2-rgb: 189,187,246;
   --cta-1: #2c76da;
   --cta-2: #1b5098;
-  --accent-text: #93b9ec;
+  --accent-text: #a9c8f0;
 }
 html[data-marke="macherey-nagel"][data-theme="light"] {
   --accent: #205fb3;
@@ -6517,7 +6430,7 @@ html[data-marke="marienfeld-superior"] {
   --accent2-rgb: 176,191,244;
   --cta-1: #1e80ab;
   --cta-2: #155775;
-  --accent-text: #6ec1e5;
+  --accent-text: #8dcfeb;
 }
 html[data-marke="marienfeld-superior"][data-theme="light"] {
   --accent: #18678a;
@@ -6535,7 +6448,7 @@ html[data-marke="merck-2"] {
   --accent2-rgb: 182,189,245;
   --cta-1: #217cbd;
   --cta-2: #175581;
-  --accent-text: #80bde9;
+  --accent-text: #9bcbed;
 }
 html[data-marke="merck-2"][data-theme="light"] {
   --accent: #1b6499;
@@ -6553,7 +6466,7 @@ html[data-marke="ohaus"] {
   --accent2-rgb: 242,178,160;
   --cta-1: #db355f;
   --cta-2: #9d1c3c;
-  --accent-text: #eea1b4;
+  --accent-text: #f2b5c4;
 }
 html[data-marke="ohaus"][data-theme="light"] {
   --accent: #b82046;
@@ -6571,7 +6484,7 @@ html[data-marke="oxoid"] {
   --accent2-rgb: 237,183,119;
   --cta-1: #da3d30;
   --cta-2: #9a251b;
-  --accent-text: #eea49e;
+  --accent-text: #f1b7b2;
 }
 html[data-marke="oxoid"][data-theme="light"] {
   --accent: #b52b20;
@@ -6589,7 +6502,7 @@ html[data-marke="palintest"] {
   --accent2-rgb: 175,191,243;
   --cta-1: #1f80a8;
   --cta-2: #155773;
-  --accent-text: #6dc1e4;
+  --accent-text: #8eceea;
 }
 html[data-marke="palintest"][data-theme="light"] {
   --accent: #196788;
@@ -6607,7 +6520,7 @@ html[data-marke="qsonica"] {
   --accent2-rgb: 179,190,245;
   --cta-1: #207eb4;
   --cta-2: #16567b;
-  --accent-text: #78bfe7;
+  --accent-text: #96cdec;
 }
 html[data-marke="qsonica"][data-theme="light"] {
   --accent: #1a6691;
@@ -6625,7 +6538,7 @@ html[data-marke="rocker"] {
   --accent2-rgb: 182,189,245;
   --cta-1: #217cbd;
   --cta-2: #175581;
-  --accent-text: #80bde9;
+  --accent-text: #9bcbed;
 }
 html[data-marke="rocker"][data-theme="light"] {
   --accent: #1b6499;
@@ -6643,7 +6556,7 @@ html[data-marke="schneider"] {
   --accent2-rgb: 172,192,244;
   --cta-1: #1d81a2;
   --cta-2: #14586f;
-  --accent-text: #61c3e3;
+  --accent-text: #84d0e9;
 }
 html[data-marke="schneider"][data-theme="light"] {
   --accent: #176883;
@@ -6661,7 +6574,7 @@ html[data-marke="seficol"] {
   --accent2-rgb: 237,183,120;
   --cta-1: #db3d31;
   --cta-2: #9b241b;
-  --accent-text: #eea49e;
+  --accent-text: #f2b7b3;
 }
 html[data-marke="seficol"][data-theme="light"] {
   --accent: #b62b20;
@@ -6679,7 +6592,7 @@ html[data-marke="simax"] {
   --accent2-rgb: 172,192,244;
   --cta-1: #1d81a2;
   --cta-2: #14586f;
-  --accent-text: #61c3e3;
+  --accent-text: #84d0e9;
 }
 html[data-marke="simax"][data-theme="light"] {
   --accent: #176883;
@@ -6697,7 +6610,7 @@ html[data-marke="solvay"] {
   --accent2-rgb: 174,192,244;
   --cta-1: #1d80a7;
   --cta-2: #145872;
-  --accent-text: #68c2e4;
+  --accent-text: #8acfea;
 }
 html[data-marke="solvay"][data-theme="light"] {
   --accent: #186786;
@@ -6715,7 +6628,7 @@ html[data-marke="thermopro"] {
   --accent2-rgb: 240,180,143;
   --cta-1: #dc3846;
   --cta-2: #9e1c27;
-  --accent-text: #efa2a8;
+  --accent-text: #f2b6bb;
 }
 html[data-marke="thermopro"][data-theme="light"] {
   --accent: #ba212e;
@@ -6733,7 +6646,7 @@ html[data-marke="uni-t"] {
   --accent2-rgb: 240,180,143;
   --cta-1: #dc3846;
   --cta-2: #9e1c27;
-  --accent-text: #efa2a9;
+  --accent-text: #f2b6bb;
 }
 html[data-marke="uni-t"][data-theme="light"] {
   --accent: #ba212e;
@@ -6745,3 +6658,143 @@ html[data-marke="uni-t"][data-theme="light"] {
 }
 /* <<< MARKENFARBEN >>> */
 
+
+/* ── DAS LICHTNETZ, DER STAUB UND DAS KORN ─────────────────────────────────
+   Bisher trug die Startseite Wasser, Blasen und einen Schein am Zeiger, die
+   anderen 644 Seiten nur zwei verwaschene Flecken. Hier kommen drei Lagen
+   dazu, und alle drei laufen auf jeder Seite:
+
+     -4  .bg-water     Grundfarbe und die zwei treibenden Flecken
+     -3  .bg-kaustik   das Lichtnetz vom Boden eines Beckens
+     -3  .bg-staub     leuchtende Teilchen, die langsam steigen
+     -2  .cursor-glow  der Schein am Zeiger
+     -2  .bubbles      die Blasen
+     -1  .bg-korn      feines Korn ueber allem
+
+   Die Reihenfolge innerhalb einer Stufe macht der Quelltext: was spaeter
+   steht, liegt oben. Das Geruest baut das Skript, nicht das HTML - sonst
+   muessten 645 Dateien angefasst werden und jede neue Lage waere wieder
+   645 Aenderungen. */
+
+/* ── Das Lichtnetz ──
+   Das Bild ist eine nahtlose Kachel aus gefaltetem Rauschen: schmale helle
+   Faeden auf Schwarz, Mittelwert 17 von 255. Es dient als Maske, nicht als
+   Bild - so traegt das Netz die Farbe der jeweiligen Marke und wandert mit
+   ihr mit, statt ueberall gleich blau zu sein.
+
+   Zwei Lagen in verschiedener Groesse und Richtung: erst ihr Kreuzen laesst
+   das Netz kochen wie echtes Wasser. Eine allein sieht aus wie eine
+   verschobene Tapete. */
+.bg-kaustik {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint style;
+}
+
+/* Ohne Maskenunterstuetzung bliebe eine volle Farbflaeche ueber der Seite
+   stehen - deshalb entsteht das Netz ueberhaupt erst, wenn der Browser
+   Masken kann. */
+@supports (mask-image: url(a)) or (-webkit-mask-image: url(a)) {
+  .bg-kaustik::before,
+  .bg-kaustik::after {
+    content: '';
+    position: absolute;
+    /* Der Rand ist der Spielraum fuer das Treiben: die Lagen verschieben
+       sich um hoechstens 110px, also deckt 130px die Flaeche immer ab. Ein
+       Rand in der Groesse einer ganzen Kachel waere sauberer zu schleifen,
+       wuerde die Ebene im Speicher aber verdoppeln - auf dem Handy teuer. */
+    inset: -130px;
+    -webkit-mask-image: url(../images/kaustik.webp);
+            mask-image: url(../images/kaustik.webp);
+    -webkit-mask-repeat: repeat;
+            mask-repeat: repeat;
+    will-change: transform;
+  }
+
+  .bg-kaustik::before {
+    background: linear-gradient(118deg,
+      rgba(var(--accent2-rgb), 0.95),
+      rgba(216, 228, 255, 0.85) 46%,
+      rgba(var(--accent-rgb), 0.95));
+    -webkit-mask-size: 620px 620px;
+            mask-size: 620px 620px;
+    opacity: 0.18;
+    animation: kaustik-gross 54s ease-in-out infinite;
+  }
+
+  .bg-kaustik::after {
+    background: linear-gradient(292deg,
+      rgba(var(--accent-rgb), 0.9),
+      rgba(226, 236, 255, 0.8) 52%,
+      rgba(var(--accent2-rgb), 0.9));
+    -webkit-mask-size: 390px 390px;
+            mask-size: 390px 390px;
+    opacity: 0.106;
+    animation: kaustik-klein 41s ease-in-out infinite;
+  }
+
+  /* Hin und zurueck statt einmal um eine ganze Kachel: so gibt es keine
+     Stelle, an der das Muster springt, und der Rand bleibt schmal. Das
+     Massstaebeln dazu laesst das Netz atmen, als aendere sich die Tiefe. */
+  @keyframes kaustik-gross {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50%      { transform: translate3d(74px, -96px, 0) scale(1.12); }
+  }
+
+  @keyframes kaustik-klein {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1.08); }
+    50%      { transform: translate3d(-102px, 68px, 0) scale(1); }
+  }
+
+  /* Auf hellem Grund ist das Netz kein Licht mehr, sondern die Kraeuselung
+     selbst: derselbe Ton, nur viel schwaecher, sonst legt sich ein Schleier
+     ueber die Schrift. */
+  html[data-theme="light"] .bg-kaustik::before { opacity: 0.085; }
+  html[data-theme="light"] .bg-kaustik::after  { opacity: 0.05; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bg-kaustik::before,
+    .bg-kaustik::after { animation: none; }
+  }
+}
+
+/* ── Der Staub ──
+   Eine einzige Leinwand statt vieler Elemente: 48 Teilchen als Elemente
+   waeren 48 Ebenen, die der Browser einzeln zusammensetzt. So ist es eine.
+   Gezeichnet wird mit 30 Bildern je Sekunde und nur, solange der Reiter
+   vorne ist; das Skript haelt das Mass. */
+.bg-staub {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  /* Die Farbe holt sich das Skript von hier - so folgt der Staub dem Thema,
+     ohne dass im Skript zwei Farben stehen muessen. */
+  --staub: 205, 218, 255;
+}
+
+html[data-theme="light"] .bg-staub { --staub: var(--accent-rgb); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-staub { display: none; }
+}
+
+/* ── Das Korn ──
+   Grosse Verlaeufe zerfallen auf 8-Bit-Schirmen in sichtbare Streifen. Ein
+   Hauch Rauschen darueber bricht sie auf - dasselbe Mittel, mit dem Film
+   seit jeher Bandenbildung verbirgt. Nichts daran bewegt sich, also wird es
+   einmal gemalt und danach nur noch zusammengesetzt. */
+.bg-korn {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url(../images/korn.png);
+  background-size: 128px 128px;
+  opacity: 0.05;
+}
+
+html[data-theme="light"] .bg-korn { opacity: 0.032; }

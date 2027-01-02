@@ -1,3 +1,40 @@
+// ── DAS GERUEST DES HINTERGRUNDS ─────────────────────────────────────────────
+// Die Startseite trug Wasser, Blasen und einen Schein am Zeiger; die anderen
+// 644 Seiten nur zwei verwaschene Flecken. Statt 645 Dateien anzufassen -
+// und bei jeder neuen Lage wieder - baut das Skript die fehlenden Lagen
+// selbst. Die Grundfarbe bleibt im HTML (html { background: var(--bg) }),
+// damit beim Laden nie eine weisse Flaeche aufblitzt; alles Weitere ist
+// Schmuck und darf einen Wimpernschlag spaeter kommen.
+//
+// Dieser Abschnitt steht ganz oben, weil der Schein am Zeiger gleich in der
+// naechsten Zeile nach seinem Element sucht.
+(function () {
+  const koerper = document.body;
+  if (!koerper) return;
+
+  // Die Lagen stehen in Stapelordnung: was spaeter kommt, liegt oben.
+  // Vorhandenes wird nicht ersetzt, nur an die richtige Stelle gerueckt -
+  // die Startseite bringt Wasser, Blasen und Schein schon mit.
+  const lagen = ['bg-water', 'bg-kaustik', 'bg-staub', 'cursor-glow', 'bubbles', 'bg-korn'];
+  let vorher = null;
+
+  for (const name of lagen) {
+    let el = document.querySelector('.' + name);
+    if (!el) {
+      el = document.createElement(name === 'bg-staub' ? 'canvas' : 'div');
+      el.className = name;
+      el.setAttribute('aria-hidden', 'true');
+      // Die Blasen brauchen fuenfzehn Kinder: das Stilblatt gibt jedem ueber
+      // nth-child seine Spur, Groesse und Dauer.
+      if (name === 'bubbles') {
+        for (let i = 0; i < 15; i++) el.appendChild(document.createElement('span'));
+      }
+    }
+    if (vorher) vorher.after(el); else koerper.prepend(el);
+    vorher = el;
+  }
+})();
+
 // Mouse/touch-following glow across the whole page
 // (plus a second local glow layered above the hero's own opaque background,
 // since the fixed page-wide glow would otherwise be hidden behind it)
@@ -3505,4 +3542,93 @@ function runWhileVisible(canvas, drawFrame) {
     karte.classList.add('dreht-nicht');
     setTimeout(() => karte.classList.remove('dreht-nicht'), 900);
   }, true);
+})();
+
+// ── LEUCHTENDER STAUB ────────────────────────────────────────────────────────
+// Feine Teilchen, die langsam steigen und dabei seitlich pendeln - wie Staub
+// in einem Lichtstrahl. Drei Entscheidungen haengen daran, dass es nichts
+// kosten darf:
+//
+//   1. Eine Leinwand statt 48 Elementen. Achtundvierzig bewegte Elemente
+//      waeren achtundvierzig Ebenen, die der Browser einzeln zusammensetzt;
+//      so ist es eine einzige.
+//   2. Ein einziges vorgefertigtes Koernchen, das nur noch hingestempelt
+//      wird. Je Teilchen und Bild einen Verlauf zu rechnen ist das Teure an
+//      solchen Spielereien - das faellt damit weg.
+//   3. Keine Ruecksicht auf die Bildpunktdichte: gezeichnet wird in CSS-
+//      Punkten. Ein Staubkorn ist ohnehin weich, und auf einem feinen
+//      Schirm waere die Flaeche sonst viermal so gross.
+(function () {
+  const leinwand = document.querySelector('.bg-staub');
+  if (!leinwand || !leinwand.getContext) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const ctx = leinwand.getContext('2d', { alpha: true });
+  let B = 0, H = 0, koerner = [], korn = null, uhr = 0;
+
+  // Ein Koernchen einmal malen: weiche Scheibe in der Farbe des Themas.
+  function kornBauen() {
+    const farbe = getComputedStyle(leinwand).getPropertyValue('--staub').trim() || '205, 218, 255';
+    const k = document.createElement('canvas');
+    k.width = k.height = 32;
+    const c = k.getContext('2d');
+    const v = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+    v.addColorStop(0,    'rgba(' + farbe + ', 1)');
+    v.addColorStop(0.35, 'rgba(' + farbe + ', 0.55)');
+    v.addColorStop(1,    'rgba(' + farbe + ', 0)');
+    c.fillStyle = v;
+    c.fillRect(0, 0, 32, 32);
+    korn = k;
+  }
+
+  function streuen() {
+    B = leinwand.width  = innerWidth;
+    H = leinwand.height = innerHeight;
+    // Nach Flaeche, nicht nach fester Zahl: auf einem Handy waeren 48
+    // Koerner ein Schneegestoeber, auf einem breiten Schirm zu wenig.
+    const zahl = Math.max(14, Math.min(54, Math.round(B * H / 26000)));
+    koerner = Array.from({ length: zahl }, () => ({
+      x: Math.random() * B,
+      y: Math.random() * H,
+      r: 1.1 + Math.random() * 2.6,
+      steigt: 0.09 + Math.random() * 0.26,   // Punkte je Bild
+      weite: 6 + Math.random() * 20,         // wie weit es pendelt
+      takt: 0.0004 + Math.random() * 0.0009, // wie schnell es pendelt
+      phase: Math.random() * Math.PI * 2,
+      deckung: 0.16 + Math.random() * 0.42,
+    }));
+  }
+
+  function malen() {
+    uhr += 33;
+    ctx.clearRect(0, 0, B, H);
+    for (const k of koerner) {
+      k.y -= k.steigt;
+      // Oben hinaus und unten wieder herein, an neuer Stelle - sonst
+      // zeichnete sich nach einer Weile eine Reihe senkrechter Spuren ab.
+      if (k.y < -k.r * 4) { k.y = H + k.r * 4; k.x = Math.random() * B; }
+      const x = k.x + Math.sin(uhr * k.takt + k.phase) * k.weite;
+      const d = k.r * 4;
+      ctx.globalAlpha = k.deckung;
+      ctx.drawImage(korn, x - d / 2, k.y - d / 2, d, d);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  kornBauen();
+  streuen();
+
+  // Die Farbe haengt am Thema. Statt sie in jedem Bild nachzuschlagen wird
+  // das Koernchen neu gemalt, wenn das Thema umspringt - einmal statt
+  // dreissigmal je Sekunde.
+  new MutationObserver(kornBauen).observe(document.documentElement,
+    { attributes: true, attributeFilter: ['data-theme'] });
+
+  let wartet = null;
+  addEventListener('resize', () => {
+    clearTimeout(wartet);
+    wartet = setTimeout(streuen, 220);
+  }, { passive: true });
+
+  runWhileVisible(leinwand, malen);
 })();
